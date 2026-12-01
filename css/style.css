@@ -446,6 +446,38 @@ section{position:relative}
 .pair p{margin-top:.55rem;font-size:.86rem;letter-spacing:.1em;color:var(--paper-3)}
 .pair a{display:inline-block;margin-top:1rem;font-size:.9rem;color:var(--brass-lite);text-decoration:none;letter-spacing:.08em;border-bottom:1px solid transparent;transition:border-color .3s}
 .pair a:hover{border-bottom-color:var(--brass)}
+/* ---- the medallion: a portrait that opens above the name ----
+   It keeps no place while it is away. The card at rest is exactly the card
+   that was here before, so the section does not sit with a hole above two
+   names waiting for a cursor that may never come. */
+/* centred in the card, so when one medallion opens and the row grows, the
+   other card composes itself around the new height instead of leaving
+   its text stranded at the top */
+.who{position:relative;display:flex;flex-direction:column;justify-content:center}
+.who__med{
+  display:block;width:92px;height:0;margin:0 auto;overflow:hidden;
+  opacity:0;transform:scale(.88);
+  transition:height .7s var(--ease-out),margin-bottom .7s var(--ease-out),
+             opacity .75s var(--ease-out),transform .8s var(--ease-out);
+}
+.who__med img{
+  display:block;width:92px;height:92px;border-radius:50%;
+  border:1px solid rgba(232,196,119,.42);
+  filter:contrast(1.03) brightness(.97);
+}
+/* a cursor opens it by itself; focus does too, for the keyboard */
+@media (hover:hover){
+  .who:hover .who__med,.who:focus-within .who__med{
+    height:92px;margin-bottom:1.1rem;opacity:1;transform:none;
+  }
+}
+/* and on a touch screen, a tap opens it and a second tap puts it away */
+.who.is-open .who__med{height:92px;margin-bottom:1.1rem;opacity:1;transform:none}
+
+@media (prefers-reduced-motion:reduce){
+  .who__med{transition-duration:.01ms}
+}
+
 .story{margin-top:3rem;display:grid;gap:1.5rem;max-width:70ch}
 .story p{color:var(--paper-2);font-size:1rem;line-height:2}
 .motto{

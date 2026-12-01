@@ -1172,7 +1172,22 @@
   }
 
   /* ------------------------------------------------------------
-     9. BOOT
+     9. THE ABOUT-US PORTRAITS
+     A cursor opens the medallion on its own, in CSS. A touch screen has no
+     cursor, so there a tap opens it and a second tap puts it away. The phone
+     number inside the card still dials - a tap on the link is not a toggle.
+     ------------------------------------------------------------ */
+  if (!window.matchMedia('(hover: hover)').matches) {
+    document.querySelectorAll('.who').forEach(function (card) {
+      card.addEventListener('click', function (e) {
+        if (e.target.closest('a')) return;
+        card.classList.toggle('is-open');
+      });
+    });
+  }
+
+  /* ------------------------------------------------------------
+     10. BOOT
      ------------------------------------------------------------ */
   document.getElementById('yr').textContent = new Date().getFullYear();
 
