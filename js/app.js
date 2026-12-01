@@ -1044,6 +1044,7 @@
             headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
             body: JSON.stringify({
               access_key: W3F_KEY,
+              botcheck: !!(document.getElementById('botcheck') || {}).checked,
               subject: 'פנייה חדשה מהאתר — ' + v('fn') + ' ' + v('ln'),
               from_name: 'מגלי עולמות · האתר',
               'שם': v('fn') + ' ' + v('ln'),
@@ -1074,6 +1075,12 @@
     var form = document.getElementById('form');
     if (!form) return;
     var he = (current_lang !== 'en');
+    /* the visitor typed this, so it goes in as text. only they could ever see
+       the result - nothing here is stored or shown to anyone else - but an
+       unescaped value in innerHTML is a habit worth not having. */
+    name = String(name || '').replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
     var box = document.createElement('div');
     box.className = 'sent';
     box.setAttribute('role', 'status');

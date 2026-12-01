@@ -825,3 +825,216 @@ svg.jmap{display:block;width:100%;height:auto}
 .sent__again:hover{border-color:var(--brass);color:var(--paper)}
 .sent__again:focus-visible{outline:2px solid var(--brass-lite);outline-offset:3px}
 @media (prefers-reduced-motion:reduce){ .sent{animation:none} }
+
+/* ============================================================
+   VIDEO VOICES — חמישה מטיילים, בקול שלהם
+   מעל 1000px: רצועה ממורכזת, שחור-לבן, צביעה במעבר הסמן.
+   מתחת: קו נעוץ שהגלילה מזיזה, עם גל פרספקטיבה.
+   ============================================================ */
+.vrow{
+  --vgap:clamp(.7rem,1.1vw,1.1rem);
+  display:flex;justify-content:center;gap:var(--vgap);margin-top:3rem;
+}
+.vrow[hidden],.vtrack[hidden]{display:none}
+
+.vcard{
+  position:relative;flex:0 0 auto;
+  width:calc((100% - 4 * var(--vgap)) / 5);
+  aspect-ratio:9/16;padding:0;
+  border:1px solid var(--line);border-radius:3px;
+  background:var(--ink-2);overflow:hidden;cursor:pointer;
+  font-family:inherit;color:inherit;text-align:start;
+  transition:border-color .45s,transform .5s var(--ease-out);
+  -webkit-tap-highlight-color:transparent;
+}
+.vcard:hover,.vcard:focus-visible{border-color:rgba(232,196,119,.38);transform:translateY(-4px)}
+.vcard:focus-visible{outline:1px solid var(--brass-lite);outline-offset:3px}
+.vcard:active{transform:translateY(-4px) scale(.988)}
+.vcard[data-flying]{opacity:0}
+
+.vcard__media{position:absolute;inset:0}
+.vcard__media img,.vcard__media video{
+  position:absolute;inset:0;width:100%;height:100%;
+  object-fit:cover;object-position:center 38%;display:block;
+  /* at rest the whole strip reads as one grey contact sheet */
+  filter:grayscale(1) contrast(1.06) brightness(.72);
+  transition:filter .55s var(--ease);
+}
+.vcard__media video{opacity:0;transition:opacity .5s var(--ease),filter .55s var(--ease)}
+.vcard__media video[data-on]{opacity:1}
+/* colour returns only for the one under the cursor */
+.vcard:hover .vcard__media img,.vcard:hover .vcard__media video,
+.vcard:focus-visible .vcard__media img,.vcard:focus-visible .vcard__media video{
+  filter:grayscale(0) contrast(1.02) brightness(.96);
+}
+
+.vcard__shade{position:absolute;inset:0;background:linear-gradient(to top,rgba(10,11,13,.93) 0%,rgba(10,11,13,.56) 32%,rgba(10,11,13,.04) 62%)}
+.vcard__body{position:absolute;inset-inline:0;bottom:0;padding:1rem .95rem 1.1rem}
+.vcard__q{
+  display:block;font-family:var(--display);font-weight:300;
+  font-size:clamp(.88rem,1.05vw,1.08rem);line-height:1.44;letter-spacing:-.005em;
+  color:var(--paper-2);text-shadow:0 1px 14px rgba(10,11,13,.8);
+  transition:color .5s var(--ease);
+}
+.vcard:hover .vcard__q,.vcard:focus-visible .vcard__q{color:var(--paper)}
+.vcard__by{margin-top:.7rem;display:flex;align-items:baseline;gap:.5rem;flex-wrap:wrap}
+.vcard__name{font-family:var(--display);font-size:.96rem;color:var(--brass-lite)}
+.vcard__when{font-size:.7rem;letter-spacing:.14em;color:var(--paper-3)}
+
+.vcard__cue{
+  position:absolute;inset-block-start:.8rem;inset-inline-start:.8rem;
+  width:30px;height:30px;border:1px solid rgba(244,241,234,.34);border-radius:50%;
+  display:grid;place-items:center;background:rgba(10,11,13,.35);backdrop-filter:blur(3px);
+  transition:border-color .4s,background .4s,transform .4s var(--ease-out);
+}
+.vcard:hover .vcard__cue,.vcard:focus-visible .vcard__cue{border-color:var(--brass-lite);background:rgba(10,11,13,.62);transform:scale(1.08)}
+.vcard__cue svg{width:9px;height:11px;fill:var(--paper);transform:scaleX(-1)}
+.vcard:hover .vcard__cue svg,.vcard:focus-visible .vcard__cue svg{fill:var(--brass-lite)}
+.vcard__len{
+  position:absolute;inset-block-start:1.12rem;inset-inline-start:3.3rem;
+  font-size:.7rem;letter-spacing:.14em;color:var(--paper-3);direction:ltr;
+  opacity:0;transition:opacity .4s;
+}
+.vcard:hover .vcard__len,.vcard:focus-visible .vcard__len{opacity:1}
+
+/* ---------------- the phone line ---------------- */
+.vtrack{display:none;position:relative;z-index:1}
+.vtrack__stage{
+  position:sticky;inset-block-start:var(--vhdr,0px);
+  height:calc(100svh - var(--vhdr,0px));
+  display:flex;flex-direction:column;
+  /* the clip is load-bearing, not tidiness: without it Chrome composites the
+     preserve-3d line inside this sticky box at its untransformed offset, so
+     the line paints where it started while hit-testing follows where it
+     actually is. measured both ways. */
+  overflow:clip;
+}
+.vtrack__view{position:relative;flex:1;min-height:0;perspective:1400px;perspective-origin:50% 50%}
+/* geometry, not text — the line is laid out left-to-right even on an RTL page */
+/* no will-change here: promoting this layer made Chrome paint the line at
+   its untransformed position while hit-testing used the transformed one */
+.vtrack__rail{position:absolute;inset-block:0;inset-inline-start:0;width:100%;transform-style:preserve-3d}
+
+.vtile{
+  position:absolute;top:50%;padding:0;cursor:pointer;
+  border:1px solid var(--line);border-radius:3px;overflow:hidden;
+  background:var(--ink-2);font-family:inherit;color:inherit;text-align:start;
+  transform-origin:center center;-webkit-tap-highlight-color:transparent;
+}
+.vtile:focus-visible{outline:1px solid var(--brass-lite);outline-offset:3px}
+.vtile[data-flying]{opacity:0 !important}
+.vtile img,.vtile video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 38%;display:block}
+.vtile video{opacity:0;transition:opacity .7s var(--ease-out)}
+.vtile video[data-on]{opacity:1}
+.vtile__shade{
+  position:absolute;inset:0;opacity:0;transition:opacity .5s var(--ease-out);
+  background:linear-gradient(to top,rgba(10,11,13,.9) 0%,rgba(10,11,13,.42) 26%,transparent 54%);
+}
+.vtile.is-centre .vtile__shade{opacity:1}
+.vtile__q{
+  position:absolute;inset-inline:0;bottom:0;display:block;padding:1rem 1.05rem 1.1rem;
+  font-family:var(--display);font-weight:300;font-size:clamp(.92rem,3.6vw,1.1rem);line-height:1.42;
+  color:var(--paper);text-shadow:0 1px 14px rgba(10,11,13,.8);
+  opacity:0;transform:translateY(8px);transition:opacity .5s var(--ease-out),transform .6s var(--ease-out);
+}
+.vtile.is-centre .vtile__q{opacity:1;transform:none}
+
+.vtrack__foot{
+  flex:none;padding:0 var(--pad) clamp(1.1rem,3vh,2rem);
+  display:flex;align-items:flex-end;gap:1.2rem;flex-wrap:wrap;min-height:4.6rem;
+}
+.vtrack__meta{flex:1;min-width:11rem}
+.vtrack__name{font-family:var(--display);font-size:1.1rem;color:var(--brass-lite);display:block}
+.vtrack__when{font-size:.7rem;letter-spacing:.14em;color:var(--paper-3)}
+/* this one is an instruction, not decoration, and it sits over moving
+   footage - so it gets the stronger ink and a shadow of its own */
+.vtrack__hint{font-size:.7rem;letter-spacing:.14em;color:var(--paper-2);text-shadow:0 1px 10px rgba(10,11,13,.9)}
+.vtrack__ruler{display:flex;gap:6px;align-items:center}
+.vtrack__ruler i{display:block;width:24px;height:1px;background:rgba(244,241,234,.26);transform-origin:center;transition:background .4s,transform .5s var(--ease-out)}
+.vtrack__ruler i.on{background:var(--brass-lite);transform:scaleY(3)}
+
+@media (max-width:999px){
+  /* the slab clips its own veil; the pinned line needs that clip lifted, and
+     nothing inside this section overflows it — measured: same document
+     height, no horizontal scroll, identical rendering */
+  #voices{overflow:visible}
+  .vrow{display:none}
+  .vtrack{display:block}
+}
+
+/* ---------------- the player both of them open ---------------- */
+.vstage{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:clamp(.75rem,3vh,2.5rem)}
+.vstage[hidden]{display:none}
+.vstage__scrim{position:absolute;inset:0;background:rgba(6,7,9,.93);backdrop-filter:blur(14px);opacity:0;border:0;padding:0;cursor:default}
+.vstage__panel{
+  position:relative;aspect-ratio:9/16;height:min(84vh,780px);max-width:100%;
+  border:1px solid rgba(244,241,234,.18);border-radius:3px;overflow:hidden;
+  background:var(--ink);box-shadow:0 40px 120px rgba(0,0,0,.72);will-change:transform;
+}
+.vstage__panel video{width:100%;height:100%;object-fit:cover;object-position:center 38%;display:block;background:var(--ink)}
+.vstage__veil{position:absolute;inset:0;pointer-events:none;background:linear-gradient(to top,rgba(10,11,13,.86) 0%,rgba(10,11,13,.3) 24%,transparent 44%,transparent 76%,rgba(10,11,13,.5) 100%)}
+
+/* subtitles — ours, not the browser's, so the Hebrew sits right */
+.vstage__cap{position:absolute;inset-inline:0;bottom:4.9rem;padding:0 1.6rem;text-align:center;pointer-events:none}
+.vstage__cap span{
+  display:inline-block;font-family:var(--body);font-weight:400;
+  font-size:clamp(.95rem,1.5vw,1.16rem);line-height:1.62;
+  color:var(--paper);background:rgba(8,9,11,.72);padding:.3em .72em;border-radius:2px;
+  box-decoration-break:clone;-webkit-box-decoration-break:clone;
+  text-shadow:0 1px 10px rgba(0,0,0,.6);white-space:pre-line;
+}
+.vstage__cap:empty{display:none}
+
+.vstage__who{
+  position:absolute;inset-block-start:1.1rem;inset-inline-start:1.25rem;
+  display:flex;flex-direction:column;align-items:flex-start;gap:.5rem;
+  /* some of these clips open on a bright sky, so the corner carries its own
+     shadow rather than relying on the veil */
+  text-shadow:0 1px 3px rgba(0,0,0,.9), 0 2px 14px rgba(0,0,0,.75);
+}
+/* the brand mark, quiet enough to read as a watermark and not as a badge */
+.vstage__mark{
+  display:block;width:58px;height:auto;opacity:.88;
+  filter:drop-shadow(0 1px 2px rgba(0,0,0,.95)) drop-shadow(0 2px 11px rgba(0,0,0,.7));
+}
+.vstage__line{display:flex;align-items:baseline;gap:.6rem;flex-wrap:wrap}
+.vstage__name{font-family:var(--display);font-size:1.08rem;color:var(--brass-lite)}
+.vstage__when{font-size:.7rem;letter-spacing:.14em;color:var(--paper-2)}
+
+.vstage__bar{position:absolute;inset-inline:1.25rem;bottom:2.55rem;height:18px;display:flex;align-items:center;cursor:pointer;direction:ltr;touch-action:none}
+.vstage__bar::before{content:"";position:absolute;inset-inline:0;height:1px;background:rgba(244,241,234,.26)}
+.vstage__fill{position:relative;height:1px;background:var(--brass-lite);width:0}
+.vstage__knob{position:absolute;inset-inline-start:100%;top:50%;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;border-radius:50%;background:var(--brass-lite);transform:scale(0);transition:transform .25s var(--ease-out)}
+.vstage__bar:hover .vstage__knob,.vstage__bar:focus-visible .vstage__knob{transform:scale(1)}
+
+.vstage__row{position:absolute;inset-inline:1.25rem;bottom:.75rem;display:flex;align-items:center;gap:.55rem}
+.vstage__t{font-size:.76rem;letter-spacing:.06em;color:var(--paper-2);direction:ltr;font-variant-numeric:tabular-nums}
+.vstage__spacer{flex:1}
+
+.vbtn{
+  width:30px;height:30px;display:grid;place-items:center;flex:none;padding:0;cursor:pointer;
+  background:rgba(10,11,13,.5);border:1px solid rgba(244,241,234,.22);border-radius:50%;color:var(--paper);
+  transition:border-color .3s,background .3s,color .3s,transform .25s var(--ease-out);
+}
+.vbtn:hover{border-color:var(--brass-lite);color:var(--brass-lite);background:rgba(10,11,13,.75)}
+.vbtn:active{transform:scale(.92)}
+.vbtn:focus-visible{outline:1px solid var(--brass-lite);outline-offset:2px}
+.vbtn svg{width:13px;height:13px;fill:currentColor}
+.vbtn[disabled]{opacity:.3;pointer-events:none}
+.vbtn.is-off{color:var(--paper-3)}
+.vstage__close{position:absolute;inset-block-start:1.1rem;inset-inline-end:1.15rem;width:34px;height:34px;z-index:2}
+.vstage__close svg{width:11px;height:11px}
+
+@media (max-width:999px){
+  .vstage__panel{height:auto;width:100%;max-width:440px;max-height:86vh}
+  .vstage__cap{bottom:4.6rem}
+}
+
+@media (prefers-reduced-motion:reduce){
+  .vcard,.vcard__media img,.vcard__media video,.vcard__q,.vcard__cue,
+  .vtile,.vtile video,.vtile__q,.vtile__shade,.vtrack__ruler i,.vbtn{transition-duration:.01ms}
+  .vcard:hover,.vcard:focus-visible{transform:none}
+}
+
+/* the written testimonials follow the filmed ones — give the eye a beat */
+.vquotes{margin-top:clamp(1.5rem,4vh,3rem)}

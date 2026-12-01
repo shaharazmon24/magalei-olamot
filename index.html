@@ -2,12 +2,21 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
+<!-- GitHub Pages cannot send response headers, so the policy rides in the
+     document. It is the one real barrier against an injected script here:
+     scripts may only come from this site and the analytics host, and
+     nothing may be posted anywhere we did not name. frame-ancestors is
+     deliberately absent - a meta policy cannot carry it. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://gc.zgo.at; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://magaleyolamot.goatcounter.com; media-src 'self'; connect-src 'self' https://api.web3forms.com https://magaleyolamot.goatcounter.com; form-action 'self'; base-uri 'self'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>מגלי עולמות · טיולי בוטיק לנפאל — מסע רחוק למקום קרוב</title>
 <meta name="description" content="טיול בוטיק לנפאל, שבועיים בקבוצה של 10–12 מטיילים. מסלול אישי עם רועי ועדי אסף: מפגשים עם אנשים מקומיים, מנזרים, סדנאות, כפרים והרי ההימלאיה. הכל כלול. יציאות במרץ ובאפריל 2027.">
 <meta name="keywords" content="טיול לנפאל, טיול בוטיק נפאל, מגלי עולמות, נפאל 2027, טיול מאורגן נפאל, קבוצה קטנה, רועי אסף, עדי אסף">
 <link rel="canonical" href="https://boutiquetournepal.com/">
 <meta name="robots" content="index, follow">
+<!-- the only one of the six headers a page can set for itself: outbound
+     links carry the origin, never the full path a visitor was reading -->
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#0a0b0d">
 
 <meta property="og:type" content="website">
@@ -24,14 +33,14 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://boutiquetournepal.com/img/og-image.jpg">
 
-<link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png?v=75">
-<link rel="apple-touch-icon" href="img/apple-touch-icon.png?v=75">
+<link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png?v=76">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png?v=76">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@300;400;500;700&family=Assistant:wght@200;300;400;600;700&display=swap" rel="stylesheet">
 <link rel="preload" as="image" href="img/S01-boudhanath-dawn-w.webp" media="(min-width:769px)">
 <link rel="preload" as="image" href="img/S01-boudhanath-dawn-m.webp" media="(max-width:768px)">
-<link rel="stylesheet" href="css/style.css?v=75">
+<link rel="stylesheet" href="css/style.css?v=76">
 
 <script type="application/ld+json">
 {
@@ -631,7 +640,24 @@
 <section class="slab slab--veil" id="voices" data-bg="S11-elder-portrait">
   <div class="wrap">
     <p class="kicker rv" data-i18n="voices.kicker">מה אומרים מי שכבר היו</p>
-    <h2 class="h-lg rv rv-d1" data-i18n-html="voices.h">הם חזרו,<br>וזה מה שהם כתבו</h2>
+    <h2 class="h-lg rv rv-d1" data-i18n-html="voices.h">הם חזרו,<br>וזה מה שהם מספרים</h2>
+    <!-- רחב: חמשת הקולות לרוחב העמוד, בשחור-לבן עד שהסמן מגיע לאחד מהם -->
+    <div class="vrow rv rv-d2" id="vrow" role="list"></div>
+  </div>
+
+  <!-- טלפון: אותם חמישה, על קו שגלילת העמוד מזיזה -->
+  <div class="vtrack" id="vtrack">
+    <div class="vtrack__stage">
+      <div class="vtrack__view"><div class="vtrack__rail" dir="ltr"></div></div>
+      <div class="vtrack__foot">
+        <span class="vtrack__meta"><span class="vtrack__name"></span><span class="vtrack__when"></span></span>
+        <span class="vtrack__ruler"></span>
+        <span class="vtrack__hint">גללו לדפדוף · הקישו לפתיחה</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap vquotes">
     <div class="quotes rv rv-d2" id="quotes"></div>
   </div>
 </section>
@@ -708,6 +734,10 @@
           <label for="msg" data-i18n="c.msg">נשמח להכיר</label>
           <textarea id="msg" name="message" data-i18n-ph="c.msgPh" placeholder="ספרו לנו קצת על עצמכם, או שאלו אותנו כל דבר"></textarea>
         </div>
+        <!-- Web3Forms' honeypot. A person never sees it; a scraper that fills
+             every field it finds ticks it, and the submission is dropped. -->
+        <input type="checkbox" id="botcheck" name="botcheck" style="display:none"
+               tabindex="-1" autocomplete="off" aria-hidden="true">
         <label class="consent">
           <input type="checkbox" id="ok" required>
           <span data-i18n="c.consent">אני מאשר/ת שתחזרו אליי בטלפון, בוואטסאפ או במייל בנוגע לפנייה זו.</span>
@@ -783,11 +813,12 @@
   <span data-i18n="wa.float">דברו איתנו</span>
 </a>
 
-<script src="js/i18n.js?v=75"></script>
-<script src="js/i18n-content.js?v=75"></script>
-<script src="js/data.js?v=75"></script>
-<script src="js/data-en.js?v=75"></script>
-<script src="js/app.js?v=75"></script>
+<script src="js/i18n.js?v=76"></script>
+<script src="js/i18n-content.js?v=76"></script>
+<script src="js/data.js?v=76"></script>
+<script src="js/data-en.js?v=76"></script>
+<script src="js/voices.js?v=76"></script>
+<script src="js/app.js?v=76"></script>
 <!-- GoatCounter — ספירה בלבד, בלי עוגיות ובלי זיהוי אישי -->
 <script data-goatcounter="https://magaleyolamot.goatcounter.com/count"
         async src="https://gc.zgo.at/count.js"></script>
