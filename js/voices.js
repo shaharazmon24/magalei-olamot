@@ -344,7 +344,6 @@
      ---------------------------------------------------------------- */
   var LERP = 0.08, DIM = 0.40;   /* the two numbers the reference runs on */
   var GAP_K = 0.085;             /* gap as a share of tile width */
-  var TRAVEL_K = 0.9;            /* page pixels per line pixel */
 
   var tStage = track.querySelector('.vtrack__stage'),
       tView  = track.querySelector('.vtrack__view'),
@@ -368,10 +367,14 @@
     return { el: b, img: b.querySelector('img'), lp: b.querySelector('.vtile__lp'),
              tf: '', op: -1, k: -1 };
   });
-  CLIPS.forEach(function () { tRuler.appendChild(document.createElement('i')); });
+  CLIPS.forEach(function () {
+    var i = document.createElement('i');
+    i.setAttribute('role', 'button');
+    tRuler.appendChild(i);
+  });
   var ticks = [].slice.call(tRuler.children);
 
-  var stageW = 0, stageH = 0, tileW = 0, tileH = 0, gap = 0, pad = 0, total = 0, slack = 0, travel = 0, pin = 0;
+  var stageW = 0, stageH = 0, tileW = 0, tileH = 0, gap = 0, pad = 0, total = 0, slack = 0, pin = 0;
   var xs = [], dist = 0, targ = 0, lat = 0, latency = 0;
   var centre = -1, raf = 0, last = 0, dtN = 1, alive = false, running = false;
 
@@ -407,9 +410,8 @@
     xs = [];
     for (var i = 0; i < N; i++) xs[i] = total - pad - (i * (tileW + gap)) - tileW;
 
-    slack  = Math.max(0, total - stageW);
-    travel = Math.round(slack * TRAVEL_K);
-    track.style.height = (stageH + travel) + 'px';
+    slack = Math.max(0, total - stageW);
+    track.style.height = '';
 
     tiles.forEach(function (t, i) {
       t.el.style.left = xs[i] + 'px';
@@ -417,19 +419,23 @@
       t.el.style.height = tileH + 'px';
       t.el.style.marginTop = (-tileH / 2) + 'px';
     });
-    read(); dist = targ; lat = targ; latency = 0;
+    targ = at(centre < 0 ? 0 : centre);
+    dist = targ; lat = targ; latency = 0;
     kick();
   }
 
-  function read() {
-    if (slack <= 0) { targ = (total - stageW) / 2; return; }
-    /* The stage pins under the header, so it has already been stuck for the
-       header's own height by the time the track's top reaches the window's.
-       Without that subtraction the line starts the traverse a header late and
-       the opening voice is never the centred one - measured 84px out. */
-    var top = track.getBoundingClientRect().top + window.pageYOffset - pin;
-    var p = clamp((window.pageYOffset - top) / Math.max(travel, 1), 0, 1);
-    targ = slack * (1 - p);                 /* RTL: start at the right end */
+  /* where the line has to stand for voice i to be the centred one */
+  function at(i) {
+    if (slack <= 0) return (total - stageW) / 2;
+    return clamp(xs[i] + tileW / 2 - stageW / 2, 0, slack);
+  }
+  function nearest(x) {
+    var best = 0, bd = 1e9;
+    for (var i = 0; i < N; i++) {
+      var d = Math.abs(at(i) - x);
+      if (d < bd) { bd = d; best = i; }
+    }
+    return best;
   }
 
   function frame(now) {
@@ -437,7 +443,6 @@
     dtN = clamp((now - last) / 16.667, 0.2, 3); last = now;
     var moving = false;
 
-    read();
     var d = targ - dist;
     if (REDUCE || Math.abs(d) < 0.5) dist = targ; else { dist += d * L(LERP); moving = true; }
 
@@ -531,6 +536,83 @@
      An IntersectionObserver does not reliably deliver a callback after the
      page jumps thousands of pixels at once (an anchor, a restored position),
      and when it stays quiet the loop never starts and the line never moves. */
+  /* ----------------------------------------------------------------
+     the finger
+     Sideways moves the voices. Up and down is the page's, and the
+     stylesheet hands it over with touch-action: pan-y - the browser
+     takes every vertical gesture before it ever reaches this code,
+     and sends us a pointercancel when it does.
+     ---------------------------------------------------------------- */
+  var drag = null, moved = 0;
+
+  tView.addEventListener('pointerdown', function (e) {
+    if (!PHONE.matches || cur >= 0 || e.button) return;
+    drag = { id: e.pointerId, x: e.clientX, d0: targ, lt: e.timeStamp, v: 0, held: false };
+    moved = 0;
+    kick();
+  });
+
+  tView.addEventListener('pointermove', function (e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    var dx = e.clientX - drag.x;
+    moved = Math.max(moved, Math.abs(dx));
+    /* The pointer is only captured once the finger has really set off. Capture
+       it on the first touch and the click that follows a plain tap is handed
+       to this element instead of the tile under the finger, and the voice
+       never opens. */
+    if (!drag.held && moved > 8) {
+      drag.held = true;
+      try { tView.setPointerCapture(drag.id); } catch (err) {}
+      tView.classList.add('is-drag');
+    }
+    var want = drag.d0 - dx;
+    /* past either end the line gives rather than stopping dead */
+    if (want < 0) want *= 0.35;
+    else if (want > slack) want = slack + (want - slack) * 0.35;
+    var dt = e.timeStamp - drag.lt;
+    if (dt > 0) drag.v = (want - targ) / dt;      /* the line's own px per ms */
+    drag.lt = e.timeStamp;
+    targ = want;
+    kick();
+  });
+
+  function release(e) {
+    if (!drag || (e && e.pointerId !== drag.id)) return;
+    var v = drag.v, drag0 = drag.d0;
+    if (drag.held) { try { tView.releasePointerCapture(drag.id); } catch (err) {} }
+    tView.classList.remove('is-drag');
+    drag = null;
+    /* Free momentum is not navigation here: with five voices a quick flick
+       crossed four of them and landed on the last, and nobody can aim that.
+       So a drag that carried its own weight lands exactly where it was put,
+       and only a short, fast flick is read as "one more, please".
+       at() falls as the index rises, so a line still gaining ground is on its
+       way back towards the first voice. */
+    var pitch = tileW + gap;
+    var pulled = Math.abs(targ - drag0);
+    var base = nearest(clamp(targ, 0, slack));
+    var step = (pulled < pitch * 0.5 && Math.abs(v) > 0.35) ? (v > 0 ? -1 : 1) : 0;
+    targ = at(Math.max(0, Math.min(N - 1, base + step)));
+    kick();
+  }
+  tView.addEventListener('pointerup', release);
+  tView.addEventListener('pointercancel', release);
+  tView.addEventListener('lostpointercapture', release);
+
+  /* a drag is not a tap, so the tile under the finger must not open */
+  tView.addEventListener('click', function (e) {
+    if (moved > 8) { e.preventDefault(); e.stopPropagation(); }
+    moved = 0;
+  }, true);
+
+  /* the ruler is a control, not only a readout */
+  tRuler.addEventListener('click', function (e) {
+    var i = ticks.indexOf(e.target);
+    if (i < 0) return;
+    targ = at(i);
+    kick();
+  });
+
   function wake() {
     var r = track.getBoundingClientRect();
     var on = r.bottom > -100 && r.top < window.innerHeight + 100;

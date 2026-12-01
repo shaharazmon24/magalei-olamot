@@ -961,17 +961,23 @@ svg.jmap{display:block;width:100%;height:auto}
 
 /* ---------------- the phone line ---------------- */
 .vtrack{display:none;position:relative;z-index:1}
+/* the strip stands in the page like any other block. it used to be pinned and
+   moved by the page's own scroll, which cost a whole screen of scrolling and
+   meant the only way to reach the fifth voice was to scroll past all five.
+   Shahar 1.12: a finger sideways moves the voices, a finger up and down moves
+   the page. */
 .vtrack__stage{
-  position:sticky;inset-block-start:var(--vhdr,0px);
-  height:calc(100svh - var(--vhdr,0px));
+  height:min(76svh,620px);
   display:flex;flex-direction:column;
   /* the clip is load-bearing, not tidiness: without it Chrome composites the
-     preserve-3d line inside this sticky box at its untransformed offset, so
-     the line paints where it started while hit-testing follows where it
-     actually is. measured both ways. */
+     preserve-3d line at its untransformed offset, so the line paints where it
+     started while hit-testing follows where it actually is. measured both ways. */
   overflow:clip;
 }
-.vtrack__view{position:relative;flex:1;min-height:0;perspective:1400px;perspective-origin:50% 50%}
+/* pan-y hands the browser every vertical gesture and keeps the horizontal
+   ones for us, so the page still scrolls through the strip as it always did */
+.vtrack__view{position:relative;flex:1;min-height:0;perspective:1400px;perspective-origin:50% 50%;touch-action:pan-y;cursor:grab}
+.vtrack__view.is-drag{cursor:grabbing}
 /* geometry, not text — the line is laid out left-to-right even on an RTL page */
 /* no will-change here: promoting this layer made Chrome paint the line at
    its untransformed position while hit-testing used the transformed one */
