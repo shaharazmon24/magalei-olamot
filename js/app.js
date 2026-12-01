@@ -1187,7 +1187,152 @@
   }
 
   /* ------------------------------------------------------------
-     10. BOOT
+     10. MENU TO SECTION
+
+     A tap in the menu used to hand the browser an anchor and let it
+     scroll there. On this page that meant up to thirty-five thousand
+     pixels of smooth scrolling, with the cinematic stage redrawing
+     twenty-seven layers the whole way - and on Chrome for Android a
+     programmatic smooth scroll is cancelled the moment a finger
+     touches the screen, so the tap did nothing at all.
+
+     Now nothing scrolls. A frame crosses the screen in the direction
+     the menu is travelling, the position jumps while it covers, and
+     the frame leaves. Shahar 1.12: the same move his Baobab site makes
+     between pages - fourteen pixels of gap, power4, a shade over a
+     second. On to a later section the frame rises, as scrolling down
+     does; back to an earlier one it falls.
+
+     From the moment you arrive, scrolling behaves exactly as before.
+     ------------------------------------------------------------ */
+  (function menuJump() {
+    var links = [].slice.call(document.querySelectorAll('.hdr a[href^="#"]'));
+    if (!links.length) return;
+
+    /* the order in the menu is the order of travel */
+    var ORDER = [];
+    links.forEach(function (a) {
+      var id = a.getAttribute('href').slice(1);
+      if (id && ORDER.indexOf(id) < 0 && document.getElementById(id)) ORDER.push(id);
+    });
+    if (!ORDER.length) return;
+
+    var cover = document.createElement('div');
+    cover.className = 'navjump';
+    cover.setAttribute('aria-hidden', 'true');
+    cover.innerHTML = '<div class="navjump__f"><span class="navjump__mark">מגלי עולמות</span></div>';
+    document.body.appendChild(cover);
+    var frame = cover.firstElementChild;
+
+    var IN_MS = 440, OUT_MS = 700, GAP = 14;
+    var EASE_IN = 'cubic-bezier(.7,0,.84,0)', EASE_OUT = 'cubic-bezier(.16,1,.3,1)';
+    var busy = false;
+
+    function headTop() {
+      var h = document.querySelector('.hdr');
+      return h ? h.offsetHeight : 0;
+    }
+    function topOf(id) {
+      var el = document.getElementById(id);
+      if (!el) return null;
+      return Math.max(0, Math.round(el.getBoundingClientRect().top + window.pageYOffset - headTop()));
+    }
+    function here() {
+      var y = window.pageYOffset + headTop() + 4, best = 0;
+      ORDER.forEach(function (id, i) { var t = topOf(id); if (t !== null && t <= y) best = i; });
+      return best;
+    }
+
+    /* the page's own smooth scrolling is what broke on the phone, so the jump
+       asks for none of it and puts the setting back when it is done */
+    function land(y) {
+      /* scrollTo(x, y) obeys the stylesheet, and this stylesheet says smooth -
+         which is the very thing that breaks on the phone. Traced: a jump to
+         the top was easing down thirty-three thousand pixels over a second and
+         a half, behind the cover, where it looked like it had worked. The
+         object form with an explicit behaviour is the one that really jumps;
+         the inline property is kept as a second lock for anything older. */
+      var html = document.documentElement, keep = html.style.scrollBehavior;
+      html.style.scrollBehavior = 'auto';
+      try { window.scrollTo({ top: y, left: 0, behavior: 'instant' }); }
+      catch (e) { window.scrollTo(0, y); }
+      html.style.scrollBehavior = keep;
+    }
+
+    /* two frames: one to paint, one to promote */
+    function raf2() {
+      return new Promise(function (res) {
+        requestAnimationFrame(function () { requestAnimationFrame(res); });
+      });
+    }
+
+    function leg(a, b, ms, ease) {
+      return frame.animate(
+        [{ transform: 'translateY(' + a + 'px)' }, { transform: 'translateY(' + b + 'px)' }],
+        { duration: ms, easing: ease, fill: 'both' });
+    }
+
+    function go(id) {
+      var y = topOf(id);
+      if (y === null || busy) return;
+
+      /* the menu must be out of the way before anything moves */
+      if (typeof closeMenu === 'function' && nav && nav.classList.contains('on')) closeMenu();
+      document.body.style.overflow = '';
+
+      /* already here, or a step away: just be there. a frame crossing the
+         screen for two hundred pixels is theatre, not navigation. */
+      if (reduced || Math.abs(y - window.pageYOffset) < window.innerHeight * 0.5) {
+        land(y);
+        history.replaceState(null, '', '#' + id);
+        return;
+      }
+
+      var dir = ORDER.indexOf(id) < here() ? -1 : 1;
+      var span = window.innerHeight + GAP;
+      busy = true;
+
+      /* the frame is put on screen, parked off it, a frame before it is asked
+         to move. Chrome will not hand a layer to the compositor in the same
+         tick it becomes visible, and a frame left on the main thread crawls
+         at the fifteen frames a second this page runs at right after a jump
+         of twenty-five thousand pixels. */
+      frame.style.transform = 'translateY(' + (dir * span) + 'px)';
+      cover.classList.add('on');
+
+      raf2().then(function () {
+        return leg(dir * span, 0, IN_MS, EASE_IN).finished;
+      }).then(function () {
+        land(y);
+        /* one frame for the stage to paint where we landed, so the cover does
+           not pull away from a backdrop that is still the one we left */
+        return new Promise(function (go2) { requestAnimationFrame(function () { go2(); }); });
+      }).then(function () {
+        return leg(0, -dir * span, OUT_MS, EASE_OUT).finished;
+      }).then(done, done);
+
+      function done() {
+        cover.classList.remove('on');
+        frame.getAnimations().forEach(function (x) { x.cancel(); });
+        frame.style.transform = '';
+        busy = false;
+        try { history.replaceState(null, '', '#' + id); } catch (e) {}
+      }
+    }
+
+    /* delegated, so a tap that lands on anything inside the link still counts */
+    document.querySelector('.hdr').addEventListener('click', function (e) {
+      var a = e.target.closest ? e.target.closest('a[href^="#"]') : null;
+      if (!a || !this.contains(a)) return;
+      var id = a.getAttribute('href').slice(1);
+      if (!id || !document.getElementById(id)) return;
+      e.preventDefault();
+      go(id);
+    });
+  })();
+
+  /* ------------------------------------------------------------
+     11. BOOT
      ------------------------------------------------------------ */
   document.getElementById('yr').textContent = new Date().getFullYear();
 

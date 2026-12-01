@@ -326,6 +326,36 @@ section{position:relative}
   background:linear-gradient(to left,transparent,rgba(232,196,119,.22),transparent);
 }
 
+/* ---- menu to section ----
+   A tap in the menu does not scroll the page. A frame crosses the screen in
+   the direction the menu is travelling, the position jumps while it covers,
+   and the frame leaves. The gap on its trailing edge is the fourteen pixels
+   Baobab sets between its two pages. */
+/* it never takes a tap. the frame's own travel is composited, so it clears the
+   screen on time even while the stage is busy redrawing after the jump - but
+   the bookkeeping that removes this class can run a second late, and a second
+   of an invisible sheet swallowing taps is a bug of its own. */
+.navjump{position:fixed;inset:0;z-index:92;pointer-events:none;visibility:hidden}
+.navjump.on{visibility:visible}
+.navjump__f{
+  position:absolute;inset:0;background:var(--ink-2);
+  transform:translateY(100%);will-change:transform;
+  box-shadow:0 -24px 60px rgba(0,0,0,.55),0 24px 60px rgba(0,0,0,.55);
+}
+.navjump__f::before,.navjump__f::after{
+  content:"";position:absolute;inset-inline:0;height:14px;
+  background:var(--ink);border-block:1px solid var(--line);
+}
+.navjump__f::before{bottom:100%}
+.navjump__f::after{top:100%}
+.navjump__mark{
+  position:absolute;inset-block-start:50%;inset-inline:0;transform:translateY(-50%);
+  text-align:center;font-family:var(--display);font-size:1.05rem;
+  color:var(--paper-3);letter-spacing:.2em;
+}
+/* someone who asked for less motion is simply put where they asked to go */
+@media (prefers-reduced-motion:reduce){ .navjump{display:none} }
+
 /* reveal on scroll */
 .rv{opacity:0;transform:translateY(34px);transition:opacity 1s var(--ease-out),transform 1s var(--ease-out)}
 .rv.on{opacity:1;transform:none}
