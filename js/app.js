@@ -1186,6 +1186,27 @@
     });
   }
 
+  /* Reported live, 2.12: the ring opened on a visitor's phone with no face in
+     it. The server is innocent - both files come back 200, byte for byte, as
+     image/webp. These two were the only pictures on the site carrying
+     loading="lazy", the only ones sitting in a box of height 0 with
+     overflow:hidden, and the only ones with no version on their URL. A browser
+     that defers a zero-area image, drops the fetch and then remembers the
+     failure has no reason ever to ask again. The first two are gone from the
+     markup; this is the third lock - the browser never retries a failed image
+     on its own, so one retry here is the difference between a missing face and
+     a permanently empty ring. */
+  document.querySelectorAll('.who__med img').forEach(function (img) {
+    function heal() {
+      if (img.getAttribute('data-healed')) return;
+      img.setAttribute('data-healed', '1');
+      img.src = img.src.split('#')[0] + (img.src.indexOf('?') < 0 ? '?' : '&') + 'r=1';
+    }
+    img.addEventListener('error', heal);
+    /* it may already have failed before this file ran */
+    if (img.complete && img.naturalWidth === 0) heal();
+  });
+
   /* ------------------------------------------------------------
      10. MENU TO SECTION
 
