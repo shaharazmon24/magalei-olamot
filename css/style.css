@@ -740,10 +740,39 @@ section{position:relative}
 .mapwrap{margin-top:clamp(2rem,5vh,3.5rem);position:relative}
 svg.jmap{display:block;width:100%;height:auto}
 
-.jridge{fill:none;stroke-linejoin:round}
+/* Nepal itself, traced from the client's printed map. The country sits in a
+   group that is only ever translated and scaled, so its strokes must not
+   scale with it — a 1.15 line would become a 5px band at the corridor. */
+.jland{fill:url(#landwash);stroke:rgba(244,241,234,.26);stroke-width:1.15;
+  vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.jpark{fill:rgba(244,241,234,.035);stroke:rgba(244,241,234,.07);stroke-width:1;
+  vector-effect:non-scaling-stroke}
+.jriver{fill:none;stroke:rgba(120,160,190,.34);stroke-width:1.6;stroke-linecap:round;
+  stroke-linejoin:round;vector-effect:non-scaling-stroke}
 .jpeak{fill:var(--paper-3);font-size:11.5px;letter-spacing:.14em;font-family:var(--body)}
 .jpeakmark{fill:none;stroke:rgba(244,241,234,.34);stroke-width:1.2}
-.jriver{fill:none;stroke:rgba(120,160,190,.30);stroke-width:2.4;stroke-linecap:round}
+/* every one of these has its opacity set per frame from how close the frame
+   is, so no CSS transition may fight it */
+.jstop__lbl,.jstop__day,.jpeak,.jpeakmark,.jflight__lbl,.jleader{transition:none}
+
+/* ---- the control: open the whole country, and come back ---- */
+.mapbar{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;margin-top:1rem}
+.jwide{font-family:var(--body);font-size:.7rem;letter-spacing:.14em;color:var(--paper-3);
+  background:transparent;border:1px solid var(--line);border-radius:2px;
+  padding:.72rem 1.15rem;cursor:pointer;display:inline-flex;align-items:center;gap:.6rem;
+  transition:color .4s var(--ease),border-color .4s var(--ease),transform .2s var(--ease)}
+.jwide:hover{color:var(--paper);border-color:var(--brass)}
+.jwide:active{transform:scale(.985)}
+.jwide:focus-visible{outline:2px solid var(--brass-lite);outline-offset:2px}
+.jwide__ico{width:13px;height:13px;flex:none;position:relative}
+.jwide__ico::before,.jwide__ico::after{content:"";position:absolute;inset:0;
+  border:1px solid currentColor;
+  transition:transform .55s var(--ease-out),opacity .55s var(--ease)}
+.jwide__ico::before{transform:scale(1)}
+.jwide__ico::after{opacity:.4;transform:scale(.46)}
+/* showing the whole country, the icon says "come back in" */
+.jwide.is-wide .jwide__ico::before{transform:scale(.46);opacity:.4}
+.jwide.is-wide .jwide__ico::after{transform:scale(1);opacity:1}
 
 .jroute{fill:none;stroke:var(--brass);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;
   filter:drop-shadow(0 0 6px rgba(200,145,47,.45))}

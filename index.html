@@ -33,14 +33,14 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://boutiquetournepal.com/img/og-image.jpg">
 
-<link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png?v=82">
-<link rel="apple-touch-icon" href="img/apple-touch-icon.png?v=82">
+<link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png?v=85">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png?v=85">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@300;400;500;700&family=Assistant:wght@200;300;400;600;700&display=swap" rel="stylesheet">
 <link rel="preload" as="image" href="img/S01-boudhanath-dawn-w.webp" media="(min-width:769px)">
 <link rel="preload" as="image" href="img/S01-boudhanath-dawn-m.webp" media="(max-width:768px)">
-<link rel="stylesheet" href="css/style.css?v=82">
+<link rel="stylesheet" href="css/style.css?v=85">
 
 <script type="application/ld+json">
 {
@@ -457,16 +457,13 @@
 
     <div class="mapwrap rv rv-d2">
       <div class="mapscroll">
-        <svg class="jmap" id="jmap" viewBox="0 0 1200 540" role="img" aria-label="מפת המסלול בנפאל">
+        <svg class="jmap" id="jmap" viewBox="0 0 1200 600" role="img" aria-label="מפת המסלול בנפאל">
           <defs>
-            <linearGradient id="ridgefade" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#f4f1ea" stop-opacity=".085"/>
-              <stop offset="62%" stop-color="#f4f1ea" stop-opacity=".030"/>
-              <stop offset="100%" stop-color="#f4f1ea" stop-opacity="0"/>
-            </linearGradient>
-            <linearGradient id="ridgefade2" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#0a0b0d" stop-opacity=".62"/>
-              <stop offset="100%" stop-color="#0a0b0d" stop-opacity="0"/>
+            <!-- the land is lit from the north, where the mountains are -->
+            <linearGradient id="landwash" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%"   stop-color="#f4f1ea" stop-opacity=".085"/>
+              <stop offset="55%"  stop-color="#f4f1ea" stop-opacity=".042"/>
+              <stop offset="100%" stop-color="#f4f1ea" stop-opacity=".018"/>
             </linearGradient>
           </defs>
           <g id="jterrain"></g>
@@ -478,6 +475,12 @@
         </svg>
       </div>
       <p class="jswipe" data-i18n="map.swipe">← אפשר להחליק את המפה הצידה</p>
+      <div class="mapbar">
+        <button class="jwide" id="jwide" type="button">
+          <span class="jwide__ico" aria-hidden="true"></span>
+          <span id="jwidetxt">נפאל כולה</span>
+        </button>
+      </div>
     </div>
 
     <div class="jread" id="jread"></div>
@@ -606,13 +609,13 @@
          opens it and a second tap puts it away -->
     <div class="pair rv rv-d2">
       <div class="who">
-        <span class="who__med"><img src="img/roi-portrait.webp?v=82" alt="" width="320" height="320" decoding="async"></span>
+        <span class="who__med"><img src="img/roi-portrait.webp?v=85" alt="" width="320" height="320" decoding="async"></span>
         <h3 data-i18n="about.roi">רועי אסף</h3>
         <p data-i18n="about.roiRole">רפלקסולוג, חקלאי, דייג</p>
         <a href="tel:+972544772010" dir="ltr">054-4772-010</a>
       </div>
       <div class="who">
-        <span class="who__med"><img src="img/adi-portrait.webp?v=82" alt="" width="320" height="320" decoding="async"></span>
+        <span class="who__med"><img src="img/adi-portrait.webp?v=85" alt="" width="320" height="320" decoding="async"></span>
         <h3 data-i18n="about.adi">עדי אסף</h3>
         <p data-i18n="about.adiRole">מרצה ומטפלת ברפלקסולוגיה</p>
         <a href="tel:+972504030921" dir="ltr">050-4030-921</a>
@@ -817,12 +820,13 @@
   <span data-i18n="wa.float">דברו איתנו</span>
 </a>
 
-<script src="js/i18n.js?v=82"></script>
-<script src="js/i18n-content.js?v=82"></script>
-<script src="js/data.js?v=82"></script>
-<script src="js/data-en.js?v=82"></script>
-<script src="js/voices.js?v=82"></script>
-<script src="js/app.js?v=82"></script>
+<script src="js/i18n.js?v=85"></script>
+<script src="js/i18n-content.js?v=85"></script>
+<script src="js/data.js?v=85"></script>
+<script src="js/nepal-map.js?v=85"></script>
+<script src="js/data-en.js?v=85"></script>
+<script src="js/voices.js?v=85"></script>
+<script src="js/app.js?v=85"></script>
 <!-- GoatCounter — ספירה בלבד, בלי עוגיות ובלי זיהוי אישי -->
 <script data-goatcounter="https://magaleyolamot.goatcounter.com/count"
         async src="https://gc.zgo.at/count.js"></script>

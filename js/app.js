@@ -604,17 +604,77 @@
     {he:'לנגטנג', en:'Langtang', lon:85.517, lat:28.256}
   ];
 
-  var MAPBOX = {w:1200, h:540, pad:{t:132, r:90, b:78, l:90}};
-  var MAP_LON = [83.72, 85.70], MAP_LAT = [27.50, 28.42];
-  var MAP_K = Math.cos(28 * Math.PI / 180);
+  /* ------------------------------------------------------------
+     THE CAMERA
 
-  function mapPt(lon, lat) {
-    var x0 = MAP_LON[0] * MAP_K, x1 = MAP_LON[1] * MAP_K, xv = lon * MAP_K;
-    var w = MAPBOX.w - MAPBOX.pad.l - MAPBOX.pad.r;
-    var h = MAPBOX.h - MAPBOX.pad.t - MAPBOX.pad.b;
-    return [ MAPBOX.pad.l + (xv - x0) / (x1 - x0) * w,
-             MAPBOX.pad.t + (MAP_LAT[1] - lat) / (MAP_LAT[1] - MAP_LAT[0]) * h ];
+     The map is Nepal itself, traced out of the printed map the client sent.
+     The journey is a knot in the middle of it — under a fifth of the
+     country's width — so no single frame can both say where this is and let
+     the stops be read. The frame moves instead: it opens on the whole
+     country and comes in to the corridor, and a button opens the country
+     again at any time.
+
+     Every layer of detail is a function of how CLOSE the frame is, never of
+     whether it happens to be moving. Detail gathers on the way in, lets go
+     on the way out, and any frozen frame is already correct on its own —
+     there is no state left over to undo.
+     ------------------------------------------------------------ */
+  var NM = window.NEPAL_MAP;
+  var MAPBOX = {w:1200, h:600, pad:{t:132, r:90, b:78, l:90}};
+  var MAP_P = {};                    /* a stop's place in the map's own space */
+  var WHOLE = null, CORR = null;
+
+  function mapFrames() {
+    if (WHOLE || !NM) return;
+    NM.stops.forEach(function (s) { MAP_P[s.en] = s.p; });
+    var ox = 1e9, oy = 1e9, oX = -1e9, oY = -1e9;
+    NM.outline.forEach(function (p) {
+      if (p[0] < ox) ox = p[0]; if (p[0] > oX) oX = p[0];
+      if (p[1] < oy) oy = p[1]; if (p[1] > oY) oY = p[1];
+    });
+    var pad = 26, k = Math.min((MAPBOX.w - 2*pad) / (oX-ox), (MAPBOX.h - 2*pad) / (oY-oy));
+    WHOLE = {k:k, tx:(MAPBOX.w - (oX-ox)*k)/2 - ox*k, ty:(MAPBOX.h - (oY-oy)*k)/2 - oy*k};
+
+    var sx = 1e9, sy = 1e9, sX = -1e9, sY = -1e9;
+    MAP_STOPS.forEach(function (s) {
+      var p = MAP_P[s.en]; if (!p) return;
+      if (p[0] < sx) sx = p[0]; if (p[0] > sX) sX = p[0];
+      if (p[1] < sy) sy = p[1]; if (p[1] > sY) sY = p[1];
+    });
+    var ck = Math.min((MAPBOX.w - MAPBOX.pad.l - MAPBOX.pad.r) / (sX-sx),
+                      (MAPBOX.h - MAPBOX.pad.t - MAPBOX.pad.b) / (sY-sy));
+    CORR = {k:ck, tx:(MAPBOX.w - (sX-sx)*ck)/2 - sx*ck,
+                  ty:(MAPBOX.h - (sY-sy)*ck)/2 - sy*ck};
   }
+
+  function mapAt(p, V) { return [p[0]*V.k + V.tx, p[1]*V.k + V.ty]; }
+  function mapZoom(V) { return (V.k - WHOLE.k) / (CORR.k - WHOLE.k); }
+  /* smoothstep: a window with no corner at either end */
+  function mapRamp(v, a, b) {
+    var t = (v - a) / (b - a);
+    t = t < 0 ? 0 : t > 1 ? 1 : t;
+    return t * t * (3 - 2 * t);
+  }
+  /* A plain ease-out spends its speed in the first third and an ease-in-out
+     leaves at zero, so for half a second nothing appears to happen. These
+     leave at about a fifth of average speed: moving straight away, and still
+     settling rather than stopping. */
+  function mapBez(x1, y1, x2, y2) {
+    function cx(t, a, b) { return 3*a*t*(1-t)*(1-t) + 3*b*t*t*(1-t) + t*t*t; }
+    return function (x) {
+      var lo = 0, hi = 1, t = x, i, v;
+      for (i = 0; i < 24; i++) {
+        v = cx(t, x1, x2);
+        if (Math.abs(v - x) < 1e-5) break;
+        if (v < x) { lo = t; } else { hi = t; }
+        t = (lo + hi) / 2;
+      }
+      return cx(t, y1, y2);
+    };
+  }
+  var EASE_IN  = mapBez(.24, .05, .18, 1);   /* the entrance */
+  var EASE_BTN = mapBez(.42, 0,   .25, 1);   /* the button, soft at both ends */
+  var EASE_DRAW = mapBez(.33, .02, .2, 1);   /* the line drawing itself */
 
   function dayRange(idx, src, he) {
     var ns = idx.map(function (k) { return parseInt(src[k].d.replace(/[^0-9]/g, ''), 10); })
@@ -631,102 +691,81 @@
     return (he ? 'ימים ' : 'Days ') + txt;
   }
 
-  var mapDrawn = false, mapSel = -1, mapLens = null;
+  var mapDrawn = false, mapSel = -1;
+  var mapView = null, mapGoal = null;
+  var mapDraw = 1;                   /* how much of the line is drawn, 0..1 */
+  var mapStopF = null;               /* each stop's place along it, 0..1 */
+  var mapParts = null;               /* the nodes, made once and then moved */
+  var mapLoop = null, mapCam = null, mapPen = null, mapGen = 0;
 
+  function prefersReducedMotion() {
+    return window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+  /* A phone shows the corridor on a canvas wider than the screen, which it
+     scrolls sideways — that is what keeps the names readable. A country-wide
+     frame on that canvas would put most of Nepal off-screen, so the entrance
+     is a desktop move; the button still opens the country there. */
+  function mapNarrow() { return window.matchMedia('(max-width:860px)').matches; }
+
+  /* ---------------- build, once ---------------- */
   function buildMap() {
     var svg = document.getElementById('jmap');
-    if (!svg) return;
+    if (!svg || !NM) return;
     var src = (current_lang === 'en' && typeof ITINERARY_EN !== 'undefined') ? ITINERARY_EN : ITINERARY;
     if (typeof src === 'undefined') return;
     var he = (current_lang !== 'en');
     var NS = 'http://www.w3.org/2000/svg';
     function E(t, a) { var e = document.createElementNS(NS, t); for (var k in a) e.setAttribute(k, a[k]); return e; }
+    mapFrames();
+    if (!mapView) mapView = mapNarrow() ? CORR : WHOLE;
+    mapGoal = (mapView === WHOLE) ? WHOLE : CORR;
 
-    /* ---- terrain: drawn once, it does not change with language ---- */
+    /* the country: built once, and from then on only moved */
     var terrain = document.getElementById('jterrain');
-    if (!terrain.childNodes.length) {
-      function ridge(seed, base, amp, fill, stroke) {
-        var pts = [], n = 64, x0 = -60, x1 = MAPBOX.w + 60;
-        for (var i = 0; i <= n; i++) {
-          var x = x0 + i * (x1 - x0) / n, t = i * 0.34 + seed;
-          var v = Math.sin(t) * 0.50 + Math.sin(t * 2.17 + seed) * 0.28 +
-                  Math.sin(t * 4.4 + seed * 1.9) * 0.14 + Math.sin(t * 8.3 + seed * 2.7) * 0.08;
-          pts.push([x, base - Math.abs(v) * amp]);
-        }
-        var line = pts.map(function (p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join('L');
-        /* fill and outline as two paths: one closed path that is both filled
-           and stroked draws its own flat baseline, and that straight bright
-           line across the frame reads as the edge of a box, not a range */
-        terrain.appendChild(E('path', {d:'M' + x0 + ',' + base + 'L' + line + 'L' + x1 + ',' + base + 'Z',
-          fill:fill, stroke:'none'}));
-        terrain.appendChild(E('path', {d:'M' + line, fill:'none', stroke:stroke,
-          'stroke-width':1.1, 'class':'jridge'}));
-      }
-      ridge(1.0, 150, 76, 'url(#ridgefade)',  'rgba(244,241,234,.11)');
-      ridge(3.3, 161, 50, 'url(#ridgefade2)', 'rgba(244,241,234,.17)');
-      var r1 = mapPt(85.05, 27.92), r2 = mapPt(84.80, 27.83), r3 = mapPt(84.55, 27.86);
-      terrain.appendChild(E('path', {'class':'jriver',
-        d:'M' + r1[0] + ',' + r1[1] + 'Q' + r2[0] + ',' + (r2[1] + 16) + ' ' + r3[0] + ',' + r3[1]}));
+    if (!terrain.querySelector('.jland')) {
+      terrain.innerHTML = '';
+      var g = E('g', {});
+      g.appendChild(E('path', {'class':'jland',
+        d:'M' + NM.outline.map(function (p) { return p[0]+','+p[1]; }).join('L') + 'Z'}));
+      /* the reserves, as land texture. The old map invented ridges because it
+         had no real geography to draw; with a real outline on the page,
+         invented terrain would be a step backwards, so this comes from the
+         same scan. */
+      NM.parks.forEach(function (pk) {
+        g.appendChild(E('path', {'class':'jpark',
+          d:'M' + pk.map(function (p) { return p[0]+','+p[1]; }).join('L') + 'Z'}));
+      });
+      NM.rivers.forEach(function (r) {
+        g.appendChild(E('path', {'class':'jriver',
+          d:'M' + r.map(function (p) { return p[0]+','+p[1]; }).join('L')}));
+      });
+      terrain.appendChild(g);
+      terrain.__g = g;
+      terrain.__peaks = E('g', {});
+      terrain.appendChild(terrain.__peaks);
     }
-    /* peak names do change with language */
-    [].slice.call(terrain.querySelectorAll('.jpeak,.jpeakmark')).forEach(function (n) { n.remove(); });
-    MAP_PEAKS.forEach(function (p) {
-      var c = mapPt(p.lon, p.lat), x = c[0], y = Math.max(54, Math.min(c[1], 104));
-      terrain.appendChild(E('path', {'class':'jpeakmark',
-        d:'M' + (x - 9) + ',' + (y + 13) + 'L' + x + ',' + y + 'L' + (x + 9) + ',' + (y + 13)}));
-      var t = E('text', {x:x, y:y - 8, 'class':'jpeak', 'text-anchor':'middle'});
-      t.textContent = he ? p.he : p.en; terrain.appendChild(t);
-    });
 
-    /* ---- the route ---- */
-    var pts = MAP_STOPS.filter(function (s) { return !s.offRoute; })
-                       .map(function (s) { return mapPt(s.lon, s.lat); });
-    var d = 'M' + pts[0][0].toFixed(1) + ',' + pts[0][1].toFixed(1);
-    for (var i = 0; i < pts.length - 1; i++) {
-      var p0 = pts[i-1] || pts[i], p1 = pts[i], p2 = pts[i+1], p3 = pts[i+2] || p2;
-      d += 'C' + (p1[0] + (p2[0]-p0[0])/6).toFixed(1) + ',' + (p1[1] + (p2[1]-p0[1])/6).toFixed(1) +
-           ' ' + (p2[0] - (p3[0]-p1[0])/6).toFixed(1) + ',' + (p2[1] - (p3[1]-p1[1])/6).toFixed(1) +
-           ' ' + p2[0].toFixed(1) + ',' + p2[1].toFixed(1);
-    }
-    var route = document.getElementById('jroute');
-    route.setAttribute('d', d);
-    document.getElementById('jghost').setAttribute('d', d);
-
-    /* the flight home. Day 12 ends in Kathmandu, not in the west - a one-way
-       line stopping at Astam would say the trip ends there, and it does not. */
-    var pk = mapPt(83.986, 28.209), kt = mapPt(85.324, 27.717);
-    var fl = document.getElementById('jflight');
-    fl.setAttribute('d', 'M' + pk[0] + ',' + (pk[1] - 12) + 'Q' + ((pk[0]+kt[0])/2) + ',' +
-      (Math.min(pk[1], kt[1]) - 118) + ' ' + kt[0] + ',' + (kt[1] - 12));
-    var flbl = document.getElementById('jflightlbl');
-    var day12 = src[11];
-    flbl.textContent = (he ? 'טיסה חזרה · ' : 'Flight back · ') + day12.d;
-    flbl.setAttribute('x', (pk[0] + kt[0]) / 2);
-    flbl.setAttribute('y', Math.min(pk[1], kt[1]) - 66);
-
-    /* ---- stops ---- */
+    /* the stops: their nodes are made once too, so a camera move never has to
+       rebuild them — it would cost the listeners, the selection and the frame
+       rate all at once */
     var gs = document.getElementById('jstops');
     gs.innerHTML = '';
     var nodes = MAP_STOPS.map(function (s, i) {
-      var c = mapPt(s.lon, s.lat), lx = c[0] + s.dx, ly = c[1] + s.dy, up = s.dy < 0;
       var g = E('g', {'class':'jstop', tabindex:'0', role:'button'});
       g.setAttribute('aria-label', (he ? s.he : s.en));
-      if (Math.abs(s.dx) > 18 || Math.abs(s.dy) > 36) {
-        var ex = lx - Math.sign(s.dx) * Math.min(Math.abs(s.dx) * 0.42, 26);
-        g.appendChild(E('path', {'class':'jleader',
-          d:'M' + c[0].toFixed(1) + ',' + c[1].toFixed(1) + 'L' + ex.toFixed(1) + ',' + (ly + (up ? 7 : -15)).toFixed(1)}));
-      }
-      g.appendChild(E('circle', {cx:c[0], cy:c[1], r:15, 'class':'jstop__halo'}));
-      g.appendChild(E('circle', {cx:c[0], cy:c[1], r:5.2, 'class':'jstop__dot'}));
-      var lbl = E('text', {x:lx, y:ly, 'class':'jstop__lbl', 'text-anchor':'middle'});
-      lbl.textContent = he ? s.he : s.en; g.appendChild(lbl);
+      var lead = E('path', {'class':'jleader', d:''});
+      var halo = E('circle', {r:15, 'class':'jstop__halo'});
+      var dot  = E('circle', {r:5.2, 'class':'jstop__dot'});
+      var lbl  = E('text', {'class':'jstop__lbl', 'text-anchor':'middle'});
+      lbl.textContent = he ? s.he : s.en;
       /* the day numbers are read off ITINERARY, never typed here.
          Contiguous runs collapse; gaps do NOT. Kathmandu is days 2, 7 and
          12-14, and writing that as "1-14" would claim the whole trip happens
          there. Pokhara has the same trap. */
-      var day = E('text', {x:lx, y:ly + (up ? -20 : 20), 'class':'jstop__day', 'text-anchor':'middle'});
+      var day = E('text', {'class':'jstop__day', 'text-anchor':'middle'});
       day.textContent = dayRange(s.days, src, he);
-      g.appendChild(day);
+      g.appendChild(lead); g.appendChild(halo); g.appendChild(dot);
+      g.appendChild(lbl); g.appendChild(day);
       gs.appendChild(g);
       g.addEventListener('click', function () { mapSelect(i, src, he); });
       g.addEventListener('keydown', function (e) {
@@ -734,27 +773,198 @@
       });
       g.addEventListener('pointerenter', function () { g.classList.add('on'); });
       g.addEventListener('pointerleave', function () { g.classList.remove('on'); });
+      g.__lead = lead; g.__halo = halo; g.__dot = dot; g.__lbl = lbl; g.__day = day;
       return g;
     });
     svg.__nodes = nodes;
+    mapParts = {
+      svg: svg, terrain: terrain, nodes: nodes,
+      route: document.getElementById('jroute'),
+      ghost: document.getElementById('jghost'),
+      flight: document.getElementById('jflight'),
+      flbl: document.getElementById('jflightlbl'),
+      he: he, src: src
+    };
+    mapParts.flbl.textContent = (he ? 'טיסה חזרה · ' : 'Flight back · ') + src[11].d;
 
-    /* distance of each stop along the path, measured once */
-    var len = route.getTotalLength();
-    mapLens = MAP_STOPS.map(function (s) {
-      if (s.offRoute) return len;            /* after the whole road and the flight */
-      var c = mapPt(s.lon, s.lat), best = 0, bd = 1e9;
-      for (var L = 0; L <= len; L += len / 400) {
-        var pt = route.getPointAtLength(L);
-        var dd = (pt.x - c[0]) * (pt.x - c[0]) + (pt.y - c[1]) * (pt.y - c[1]);
-        if (dd < bd) { bd = dd; best = L; }
-      }
-      return best;
-    });
-    svg.__len = len;
-
+    /* How far along the line each stop sits. A uniform scale keeps those
+       fractions exactly, so they are measured once and hold at every zoom. */
+    if (!mapStopF) {
+      mapPaint(CORR);
+      var len = mapParts.route.getTotalLength();
+      mapStopF = MAP_STOPS.map(function (s, i) {
+        if (s.offRoute) return 1;        /* after the whole road and the flight */
+        var c = mapAt(MAP_P[s.en], CORR), best = 0, bd = 1e9;
+        for (var L = 0; L <= len; L += len / 400) {
+          var pt = mapParts.route.getPointAtLength(L);
+          var dd = (pt.x-c[0])*(pt.x-c[0]) + (pt.y-c[1])*(pt.y-c[1]);
+          if (dd < bd) { bd = dd; best = L; }
+        }
+        return len ? best / len : 0;
+      });
+    }
+    mapPaint(mapView);
     mapSel = -1;
     mapHint(he);
-    if (mapDrawn) { mapDrawTo(len, 0); nodes.forEach(function (n) { n.classList.add('passed'); }); }
+    if (mapDrawn) { mapDraw = 1; mapPaint(mapView); nodes.forEach(function (n) { n.classList.add('passed'); }); }
+    mapSetBtn();
+  }
+
+  /* ---------------- paint, every frame ---------------- */
+  function mapPaint(V) {
+    if (!mapParts || !V) return;
+    mapView = V;
+    var z = mapZoom(V), P = mapParts;
+
+    P.terrain.__g.setAttribute('transform',
+      'translate(' + V.tx.toFixed(2) + ',' + V.ty.toFixed(2) + ') scale(' + V.k.toFixed(4) + ')');
+
+    /* peaks: a triangle is a mark, not terrain, so it is not scaled. In the
+       corridor every one of them is above the frame — the Annapurna range is
+       north of all ten stops — so the mark slides into a band at the top,
+       which says "that way, and close" without claiming to be a position. */
+    var pk = P.terrain.__peaks;
+    pk.innerHTML = '';
+    var band = mapRamp(z, 0.18, 0.62), placed = [];
+    NM.peaks.forEach(function (p) {
+      var c = mapAt(p.p, V);
+      /* leaving the frame is a fade, not a cut. The window is deliberately
+         narrow: Annapurna rests 49px from the left edge, and a generous one
+         left the trip's headline peak permanently at 42%. Measured. */
+      var edge = Math.min(c[0] - 8, MAPBOX.w - 8 - c[0]);
+      var vis = mapRamp(edge, 0, 30);
+      if (vis <= 0.01) return;
+      var bandY = Math.max(58, Math.min(c[1], 112));
+      var y = c[1] + (bandY - c[1]) * band;
+      if (y < 18 || y > MAPBOX.h - 18) return;
+      var NS2 = 'http://www.w3.org/2000/svg';
+      var m = document.createElementNS(NS2, 'path');
+      m.setAttribute('class', 'jpeakmark');
+      m.setAttribute('opacity', vis.toFixed(3));
+      m.setAttribute('d', 'M' + (c[0]-9) + ',' + (y+13) + 'L' + c[0] + ',' + y + 'L' + (c[0]+9) + ',' + (y+13));
+      pk.appendChild(m);
+      if (placed.some(function (q) { return Math.abs(q[0]-c[0]) < 62 && Math.abs(q[1]-y) < 15; })) return;
+      placed.push([c[0], y]);
+      var t = document.createElementNS(NS2, 'text');
+      t.setAttribute('class', 'jpeak'); t.setAttribute('x', c[0]); t.setAttribute('y', y - 8);
+      t.setAttribute('text-anchor', 'middle'); t.setAttribute('opacity', vis.toFixed(3));
+      t.textContent = mapParts.he ? p.he : p.en;
+      pk.appendChild(t);
+    });
+
+    /* the road */
+    var pts = MAP_STOPS.filter(function (s) { return !s.offRoute; })
+                       .map(function (s) { return mapAt(MAP_P[s.en], V); });
+    var d = 'M' + pts[0][0].toFixed(1) + ',' + pts[0][1].toFixed(1);
+    for (var i = 0; i < pts.length - 1; i++) {
+      var p0 = pts[i-1] || pts[i], p1 = pts[i], p2 = pts[i+1], p3 = pts[i+2] || p2;
+      d += 'C' + (p1[0] + (p2[0]-p0[0])/6).toFixed(1) + ',' + (p1[1] + (p2[1]-p0[1])/6).toFixed(1) +
+           ' ' + (p2[0] - (p3[0]-p1[0])/6).toFixed(1) + ',' + (p2[1] - (p3[1]-p1[1])/6).toFixed(1) +
+           ' ' + p2[0].toFixed(1) + ',' + p2[1].toFixed(1);
+    }
+    P.route.setAttribute('d', d);
+    P.ghost.setAttribute('d', d);
+
+    /* the dash has to be re-derived every frame: the path's length changes
+       with the zoom, so an offset in pixels means something different each
+       time. The fraction is what is real. */
+    var len = P.route.getTotalLength();
+    P.svg.__len = len;
+    P.route.style.transition = 'none';
+    P.route.style.strokeDasharray = len + ' ' + len;
+    P.route.style.strokeDashoffset = (len * (1 - mapDraw));
+
+    /* the flight home on day 12 — dashed, because it is not a road */
+    var pkP = mapAt(MAP_P['Pokhara'], V), kt = mapAt(MAP_P['Kathmandu'], V);
+    var arc = Math.min(118, Math.max(34, Math.abs(kt[0]-pkP[0]) * 0.33));
+    P.flight.setAttribute('d', 'M' + pkP[0] + ',' + (pkP[1]-12) +
+      'Q' + ((pkP[0]+kt[0])/2) + ',' + (Math.min(pkP[1],kt[1]) - arc) +
+      ' ' + kt[0] + ',' + (kt[1]-12));
+    var flOp = mapRamp(z, 0.34, 0.70);
+    P.flbl.setAttribute('x', (pkP[0]+kt[0]) / 2);
+    P.flbl.setAttribute('y', Math.min(pkP[1], kt[1]) - arc * 0.56);
+    P.flbl.setAttribute('opacity', flOp.toFixed(3));
+
+    /* Three things that would otherwise switch at one threshold, spread along
+       the approach so the map fills in instead of snapping full:
+         place — the name slides from under its dot out to its proper side
+         names — the eight that cannot fit at country scale arrive
+         days  — and a beat later, the day ranges under them
+       Kathmandu and Pokhara are named the whole way: they are the two anchors
+       that make the country legible, and they never had to arrive. */
+    var place = mapRamp(z, 0.30, 0.78);
+    var names = mapRamp(z, 0.42, 0.80);
+    var days  = mapRamp(z, 0.58, 0.94);
+    MAP_STOPS.forEach(function (s, i) {
+      var g = P.nodes[i], c = mapAt(MAP_P[s.en], V);
+      var anchor = (s.en === 'Kathmandu' || s.en === 'Pokhara');
+      var cdx = s.dx < -18 ? -10 : s.dx > 18 ? 10 : 0;
+      var lx = c[0] + cdx + (s.dx - cdx) * place;
+      var ly = c[1] + 26  + (s.dy - 26)  * place;
+      var up = s.dy < 0;
+      g.__halo.setAttribute('cx', c[0]); g.__halo.setAttribute('cy', c[1]);
+      g.__dot.setAttribute('cx', c[0]);  g.__dot.setAttribute('cy', c[1]);
+      g.__dot.setAttribute('r', (3.6 + 1.6 * place).toFixed(2));
+      g.__lbl.setAttribute('x', lx); g.__lbl.setAttribute('y', ly);
+      g.__lbl.setAttribute('opacity', (anchor ? 1 : names).toFixed(3));
+      g.__day.setAttribute('x', lx); g.__day.setAttribute('y', ly + (up ? -20 : 20));
+      g.__day.setAttribute('opacity', days.toFixed(3));
+      /* a leader only earns its place once the name has actually moved away */
+      if (place > 0.25 && (Math.abs(s.dx) > 18 || Math.abs(s.dy) > 36)) {
+        var ex = lx - (s.dx < 0 ? -1 : 1) * Math.min(Math.abs(s.dx * place) * 0.42, 26);
+        g.__lead.setAttribute('d', 'M' + c[0].toFixed(1) + ',' + c[1].toFixed(1) +
+          'L' + ex.toFixed(1) + ',' + (ly + (up ? 7 : -15)).toFixed(1));
+        g.__lead.setAttribute('opacity', mapRamp(place, 0.25, 0.6).toFixed(3));
+      } else {
+        g.__lead.setAttribute('d', '');
+      }
+      /* the very first paint is the one that MEASURES where the stops fall
+         along the line, so the measurement does not exist yet */
+      g.classList.toggle('passed', !!mapStopF && mapDrawn && mapDraw >= mapStopF[i] - 0.001);
+    });
+
+    mapFitCanvas(z);
+  }
+
+  /* ---------------- one loop drives both the camera and the line ---------- */
+  function mapKick() { if (!mapLoop) mapLoop = requestAnimationFrame(mapTick); }
+  function mapTick(now) {
+    mapLoop = null;
+    var busy = false, V = mapView;
+    if (mapCam) {
+      var t = Math.min(1, (now - mapCam.t0) / mapCam.ms), e = mapCam.ease(t);
+      V = {k: mapCam.a.k + (mapCam.b.k - mapCam.a.k) * e,
+           tx: mapCam.a.tx + (mapCam.b.tx - mapCam.a.tx) * e,
+           ty: mapCam.a.ty + (mapCam.b.ty - mapCam.a.ty) * e};
+      if (t < 1) { busy = true; } else { V = mapCam.b; var dn = mapCam.done; mapCam = null; if (dn) dn(); }
+    }
+    if (mapPen) {
+      var tp = Math.min(1, (now - mapPen.t0) / mapPen.ms);
+      mapDraw = mapPen.a + (mapPen.b - mapPen.a) * mapPen.ease(tp);
+      if (tp < 1) { busy = true; } else { mapDraw = mapPen.b; mapPen = null; }
+    }
+    mapPaint(V);
+    if (busy) mapKick();
+    else if (mapParts) { mapParts.terrain.__g.style.willChange = ''; }
+  }
+
+  function mapMove(to, ms, ease, done) {
+    if (!WHOLE) return;
+    mapGen++;
+    mapCam = null;
+    mapGoal = to;
+    if (prefersReducedMotion()) { mapPaint(to); mapSetBtn(); if (done) done(); return; }
+    /* two frames of notice: Chrome will not hand a layer to the compositor in
+       the same tick it is asked to, and without it the move crawls */
+    mapParts.terrain.__g.style.willChange = 'transform';
+    var my = mapGen;
+    requestAnimationFrame(function () { requestAnimationFrame(function () {
+      if (my !== mapGen) return;
+      mapCam = {a: {k:mapView.k, tx:mapView.tx, ty:mapView.ty}, b: to,
+                t0: performance.now(), ms: ms, ease: ease, done: done};
+      mapKick();
+    }); });
+    mapSetBtn();
   }
 
   function mapHint(he) {
@@ -762,40 +972,28 @@
       (he ? 'בחרו תחנה על המפה' : 'Choose a stop on the map') + '</p>';
   }
 
-  function mapDrawTo(target, dur) {
-    var route = document.getElementById('jroute'), len = document.getElementById('jmap').__len;
-    var from = len - (parseFloat(route.style.strokeDashoffset) || 0);
-    route.style.strokeDasharray = len + ' ' + len;
-    if (dur === 0 || prefersReducedMotion()) { route.style.transition = 'none'; }
-    else {
-      if (dur === undefined) dur = 340 + Math.abs(target - from) / len * 1500;
-      route.style.transition = 'stroke-dashoffset ' + Math.round(dur) + 'ms cubic-bezier(.33,.02,.2,1)';
+  function mapDrawTo(frac, dur) {
+    if (dur === 0 || prefersReducedMotion()) {
+      mapPen = null; mapDraw = frac; mapPaint(mapView); return;
     }
-    route.style.strokeDashoffset = (len - target);
-  }
-  function prefersReducedMotion() {
-    return window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (dur === undefined) dur = 340 + Math.abs(frac - mapDraw) * 1500;
+    mapPen = {a: mapDraw, b: frac, t0: performance.now(), ms: dur, ease: EASE_DRAW};
+    mapKick();
   }
 
   function mapSelect(i, src, he) {
-    var svg = document.getElementById('jmap'), nodes = svg.__nodes, len = svg.__len;
-    var read = document.getElementById('jread');
+    var svg = document.getElementById('jmap'), nodes = svg.__nodes;
     if (i === mapSel) {                       /* a way back, or the map sticks on a fragment */
       mapSel = -1;
       nodes.forEach(function (n) { n.classList.remove('sel'); n.classList.add('passed'); });
-      mapDrawTo(len); mapHint(he); return;
+      mapDrawTo(1); mapHint(he); return;
     }
     mapSel = i;
     nodes.forEach(function (n, j) {
       n.classList.toggle('sel', j === i);
       n.classList.toggle('passed', j <= i);
     });
-    mapDrawTo(mapLens[i]);
-
-    /* The day's own words arrive here rather than sending the reader up the
-       page to the accordion and back down. It is still ITINERARY's text - the
-       single source is unchanged, only the place it is shown. */
-    var s = MAP_STOPS[i];
+    mapDrawTo(mapStopF[i]);
     mapShow(i, 0, src, he);
   }
 
@@ -840,31 +1038,109 @@
       });
     });
   }
+  /* ------------------------------------------------------------
+     The entrance — one gesture, not two.
+     The frame comes in from the whole country while the line draws itself
+     along the road, and both are finished before the frame settles, so
+     nothing arrives after the map has already stopped.
+     ------------------------------------------------------------ */
+  var MAP_ENTER = 5200, MAP_BTN = 2300;
+
+  /* A phone shows the corridor on a canvas wider than the screen and scrolls
+     it sideways — that is what keeps ten names readable at 375px. The whole
+     country does not want that room, it wants to be seen at once, so on a
+     phone the canvas shrinks to the screen as the frame opens and grows back
+     as it closes. */
+  function mapFitCanvas(z) {
+    var svg = document.getElementById('jmap');
+    if (!svg) return;
+    if (!mapNarrow()) { svg.style.width = ''; return; }
+    var fit = Math.max(260, (document.documentElement.clientWidth || 360) - 2);
+    svg.style.width = Math.round(fit + (820 - fit) * z) + 'px';
+  }
+  function mapCentreScroll() {
+    var host = document.querySelector('.mapscroll');
+    if (!host) return;
+    var over = host.scrollWidth - host.clientWidth;
+    if (over <= 2) return;
+    /* RTL makes scrollLeft's sign and origin browser-dependent, so it is set
+       from one end and then the other, keeping whichever actually moved */
+    host.scrollLeft = over / 2;
+    if (Math.abs(host.scrollLeft) < 1) host.scrollLeft = -over / 2;
+  }
+
   function mapArm() {
     var svg = document.getElementById('jmap');
-    if (!svg || !('IntersectionObserver' in window)) { mapDrawn = true; return; }
-    var io = new IntersectionObserver(function (es) {
-      es.forEach(function (e) {
-        if (!e.isIntersecting || mapDrawn) return;
-        mapDrawn = true; io.disconnect();
-        var nodes = svg.__nodes, len = svg.__len;
-        if (prefersReducedMotion()) {
-          mapDrawTo(len, 0); nodes.forEach(function (n) { n.classList.add('passed'); }); return;
-        }
-        var route = document.getElementById('jroute');
-        route.style.transition = 'none';
-        route.style.strokeDasharray = len + ' ' + len;
-        route.style.strokeDashoffset = len;
-        nodes.forEach(function (n) { n.classList.remove('passed'); });
-        route.getBoundingClientRect();
-        var DUR = 2600;
-        mapDrawTo(len, DUR);
-        MAP_STOPS.forEach(function (s, i) {
-          setTimeout(function () { nodes[i].classList.add('passed'); }, (mapLens[i] / len) * DUR + 120);
-        });
-      });
-    }, {threshold:.3});
-    io.observe(svg);
+    if (!svg || !mapParts || !WHOLE) return;
+
+    function begin() {
+      if (mapDrawn) return;
+      mapDrawn = true;
+      var nodes = svg.__nodes;
+      if (prefersReducedMotion()) {
+        mapDraw = 1; mapGoal = CORR; mapPaint(CORR); mapFitCanvas(1);
+        nodes.forEach(function (n) { n.classList.add('passed'); });
+        mapSetBtn(); return;
+      }
+      mapDraw = 0;
+      nodes.forEach(function (n) { n.classList.remove('passed'); });
+      mapGoal = CORR;
+      if (mapNarrow()) {
+        /* no camera on a phone: the country-wide frame would be mostly off
+           the side of a canvas built for the corridor. The line still draws
+           itself exactly as it did, and the button still opens the country. */
+        mapPaint(CORR); mapFitCanvas(1); mapCentreScroll();
+        mapDrawTo(1, 2600);
+      } else {
+        mapPaint(WHOLE);
+        mapMove(CORR, MAP_ENTER, EASE_IN);
+        /* the line sets off a beat after the frame and lands before it, so
+           the two read as one move rather than as a queue */
+        setTimeout(function () { if (mapDrawn) mapDrawTo(1, 3400); }, 700);
+      }
+      mapSetBtn();
+    }
+
+    /* Not an IntersectionObserver. One was tried on the voices strip and did
+       not reliably deliver, and a fresh observer put on this very element did
+       not fire within 700ms while two thirds of it was on screen — measured.
+       A box does not need anyone's permission to be measured. */
+    function watch() {
+      if (mapDrawn) return;
+      var r = svg.getBoundingClientRect(), vh = window.innerHeight || 0;
+      var shown = Math.min(r.bottom, vh) - Math.max(r.top, 0);
+      if (r.height > 0 && shown / Math.min(r.height, vh) > 0.3) {
+        begin();
+        window.removeEventListener('scroll', watch);
+        window.removeEventListener('resize', watch);
+      }
+    }
+    window.addEventListener('scroll', watch, {passive:true});
+    window.addEventListener('resize', watch);
+    watch();
+  }
+
+  /* The button names where it is going, and it names it from the GOAL, not
+     from the live frame. Reading the frame meant that halfway through the
+     entrance the same press meant "out" on one frame and "in" on the next —
+     a control whose meaning depends on an animation frame is not a control. */
+  function mapSetBtn() {
+    var b = document.getElementById('jwide'), t = document.getElementById('jwidetxt');
+    if (!b || !t || !WHOLE) return;
+    var wide = (mapGoal === WHOLE), he = (current_lang !== 'en');
+    b.classList.toggle('is-wide', wide);
+    t.textContent = wide ? (he ? 'אל המסלול' : 'Back to the route')
+                         : (he ? 'נפאל כולה' : 'All of Nepal');
+  }
+
+  function mapWideToggle() {
+    if (!WHOLE || !mapParts) return;
+    var to = (mapGoal === WHOLE) ? CORR : WHOLE;
+    mapMove(to, MAP_BTN, EASE_BTN, function () {
+      mapSetBtn();
+      if (mapNarrow()) mapCentreScroll();
+    });
+    mapSetBtn();                /* the label turns with the press, not after */
   }
 
 
@@ -1380,7 +1656,19 @@
     a.addEventListener('click', function () { track('whatsapp_opened'); });
   });
 
-  mapArm();          /* the route draws itself the first time the map is scrolled into view */
+  mapArm();          /* the frame comes in, and the route draws itself, on first reveal */
+  (function () {
+    var b = document.getElementById('jwide');
+    if (b) b.addEventListener('click', mapWideToggle);
+    /* the canvas width on a phone is a function of the zoom AND of the screen,
+       so a turn of the phone has to be repainted or the canvas keeps a width
+       that belonged to the other orientation */
+    var t = null;
+    window.addEventListener('resize', function () {
+      clearTimeout(t);
+      t = setTimeout(function () { if (mapView) mapPaint(mapView); }, 120);
+    });
+  })();
   observeReveals();
   window.addEventListener('scroll', onScroll, { passive: true });
   paint();
