@@ -426,16 +426,68 @@ section{position:relative}
 .hosts{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;margin-top:3rem;background:var(--line)}
 @media (max-width:960px){.hosts{grid-template-columns:repeat(2,1fr)}}
 @media (max-width:560px){.hosts{grid-template-columns:1fr}}
-.host{background:rgba(10,11,13,.72);backdrop-filter:blur(6px);padding:2.2rem 1.9rem;transition:background .45s}
+/* ============================================================
+   THE HOSTS
+   The photograph is always there, never absent - that is the whole idea.
+   At rest a veil holds it back and the words are what you read; when you
+   look at a card the veil lifts, the face comes to full colour, and the
+   body text steps aside.
+
+   Only the BODY text goes. The name and the day stay, because the moment
+   you are looking at a face is the moment the name matters most.
+
+   The picture is a background and not an <img> on purpose: a background
+   that fails to load leaves the card's own colour, while a failed <img>
+   leaves a broken-image glyph in the middle of someone's card and is never
+   retried. That exact failure reached a visitor once already.
+   ============================================================ */
+.host{position:relative;isolation:isolate;overflow:hidden;min-height:22rem;
+  display:flex;flex-direction:column;justify-content:flex-end;
+  padding:2.2rem 1.9rem;background:var(--ink-2)}
+.host__ph{position:absolute;inset:0;z-index:0;background-size:cover;background-position:center;
+  transform:scale(1.06);filter:saturate(.55) contrast(.95);
+  transition:transform 1.1s var(--ease-out),filter .8s var(--ease-out)}
+.host--kamal .host__ph{background-image:url(../img/hosts/kamal.webp)}
+.host--sudip .host__ph{background-image:url(../img/hosts/sudip.webp)}
+.host--binud .host__ph{background-image:url(../img/hosts/binud.webp)}
+.host--dipak .host__ph{background-image:url(../img/hosts/dipak.webp)}
+.host--samar .host__ph{background-image:url(../img/hosts/samar.webp)}
+.host--ram   .host__ph{background-image:url(../img/hosts/ram.webp)}
+/* the veil that holds the picture back at rest, and lifts when you look */
+.host::before{content:"";position:absolute;inset:0;z-index:1;
+  background:linear-gradient(180deg,rgba(10,11,13,.90) 0%,rgba(10,11,13,.86) 45%,rgba(10,11,13,.92) 100%);
+  transition:opacity .75s var(--ease-out)}
+/* a floor under the name, so it never has to fight the picture */
+.host::after{content:"";position:absolute;inset:auto 0 0 0;height:62%;z-index:2;pointer-events:none;
+  background:linear-gradient(180deg,rgba(10,11,13,0) 0%,rgba(10,11,13,.72) 62%,rgba(10,11,13,.92) 100%);
+  opacity:0;transition:opacity .75s var(--ease-out)}
+.host__in{position:relative;z-index:3}
 /* the friends who join without a fixed day. Deliberately NOT a card:
    a card promises a time and a place, and these meetings have neither. */
 .hosts__more{margin-top:2.2rem;max-width:74ch;font-size:.95rem;line-height:2;
   color:var(--paper-2);border-top:1px solid var(--line);padding-top:1.8rem}
 .hosts__more strong{color:var(--brass-lite);font-weight:600}
-.host:hover{background:rgba(22,26,34,.82)}
+@media (hover:hover){
+  .host:hover .host__ph,.host:focus-within .host__ph{transform:scale(1);filter:saturate(1) contrast(1)}
+  .host:hover::before,.host:focus-within::before{opacity:.18}
+  .host:hover::after,.host:focus-within::after{opacity:1}
+  .host:hover .host__txt,.host:focus-within .host__txt{opacity:0;transform:translateY(6px);transition-duration:.3s}
+}
+/* no hover — a phone. There the picture simply lives a little brighter,
+   because nothing is ever going to lift the veil there. */
+@media (hover:none){
+  .host{min-height:26rem}
+  .host__ph{transform:scale(1);filter:saturate(.85)}
+  .host::before{background:linear-gradient(180deg,rgba(10,11,13,.62) 0%,rgba(10,11,13,.55) 40%,rgba(10,11,13,.90) 100%)}
+}
+@media (prefers-reduced-motion:reduce){
+  .host__ph{transform:none !important;transition:none}
+  .host::before,.host::after,.host__txt{transition:none}
+}
 .host__name{font-family:var(--display);font-size:1.5rem;font-weight:400;color:var(--brass-lite)}
 .host__role{margin-top:.5rem;font-size:.76rem;letter-spacing:.16em;color:var(--paper-3)}
-.host__txt{margin-top:1rem;font-size:.92rem;line-height:1.85;color:var(--paper-2)}
+.host__txt{margin-top:1rem;font-size:.92rem;line-height:1.85;color:var(--paper-2);
+  transition:opacity .45s var(--ease-out),transform .55s var(--ease-out)}
 .host__day{margin-top:1.2rem;font-size:.68rem;letter-spacing:.2em;color:var(--brass)}
 
 /* ============================================================
