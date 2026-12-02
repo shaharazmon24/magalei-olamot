@@ -444,15 +444,25 @@ section{position:relative}
 .host{position:relative;isolation:isolate;overflow:hidden;min-height:22rem;
   display:flex;flex-direction:column;justify-content:flex-end;
   padding:2.2rem 1.9rem;background:var(--ink-2)}
-.host__ph{position:absolute;inset:0;z-index:0;background-size:cover;background-position:center;
+/* `top`, not `center`: cover crops whatever does not fit the card's shape, and
+   centring split that crop between the head and the feet. Measured at 9.5% off
+   the top on a desktop and 12.8% on a tablet, against a head that starts 7%
+   down — so Kamal lost his hat and Ram lost the top of his head. Anchored to
+   the top, the whole crop comes off the torso instead, where nobody misses it. */
+.host__ph{position:absolute;inset:0;z-index:0;background-size:cover;
+  background-position:center top;
   transform:scale(1.06);filter:saturate(.55) contrast(.95);
   transition:transform 1.1s var(--ease-out),filter .8s var(--ease-out)}
-.host--kamal .host__ph{background-image:url(../img/hosts/kamal.webp)}
-.host--sudip .host__ph{background-image:url(../img/hosts/sudip.webp)}
-.host--binud .host__ph{background-image:url(../img/hosts/binud.webp)}
-.host--dipak .host__ph{background-image:url(../img/hosts/dipak.webp)}
-.host--samar .host__ph{background-image:url(../img/hosts/samar.webp)}
-.host--ram   .host__ph{background-image:url(../img/hosts/ram.webp)}
+/* the version belongs on these too. The stylesheet is versioned, but a URL
+   inside it is not - change a picture without changing its address and a
+   browser that already has the old one never asks again. That is exactly how
+   a visitor ended up with an empty ring where Roi's face should have been. */
+.host--kamal .host__ph{background-image:url(../img/hosts/kamal.webp?v=89)}
+.host--sudip .host__ph{background-image:url(../img/hosts/sudip.webp?v=89)}
+.host--binud .host__ph{background-image:url(../img/hosts/binud.webp?v=89)}
+.host--dipak .host__ph{background-image:url(../img/hosts/dipak.webp?v=89)}
+.host--samar .host__ph{background-image:url(../img/hosts/samar.webp?v=89)}
+.host--ram   .host__ph{background-image:url(../img/hosts/ram.webp?v=89)}
 /* the veil that holds the picture back at rest, and lifts when you look */
 .host::before{content:"";position:absolute;inset:0;z-index:1;
   background:linear-gradient(180deg,rgba(10,11,13,.90) 0%,rgba(10,11,13,.86) 45%,rgba(10,11,13,.92) 100%);
