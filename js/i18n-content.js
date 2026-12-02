@@ -144,18 +144,18 @@
     "p6.t1":"We drive to Patan, the city of artists. A walk through Patan Durbar Square, a visit to the Golden Temple, and a Tibetan singing bowl workshop with Sudip — a fourth-generation bowl maker. Overnight in Patan.",
 
     "p7.k":"Day 5 · Namobuddha", "p7.h":"The man who whispers<br>to plants",
-    "p7.t1":"We drive to Namobuddha. We meet Binod, the plant whisperer, a local friend who will travel with us over the coming days.",
+    "p7.t1":"We drive to Namobuddha. We meet Binud, the plant whisperer, a local friend who will travel with us over the coming days.",
 
     "p8.k":"Day 5 · Morning puja", "p8.h":"Mantras in the hall,<br>before the day begins",
     "p8.t1":"At Namobuddha monastery we meet a local monk and join the morning puja — unusual instruments and the reading of mantras in the prayer hall.",
     "p8.t2":"From the monastery we walk past an ancient stupa, said to hold the ashes of an earlier incarnation of Siddhartha, the first Buddha (Meta Buddha), to the Namobuddha resort overlooking the Himalayan range. The resort is organic and ecological, a beautiful place of stone and timber houses built as an authentic Nepali village. We have a light lunch, and head down the mountain to Resort Vishiddhi Alaya. Dinner by the resort's chef, from the resort's own organic garden. Overnight at Resort Vishiddhi Alaya.",
 
     "p8b.k":"Day 6 · A Newari village", "p8b.h":"The village<br>a film star came from",
-    "p8b.t1":"With Binod we head down the hill, from the resort to an authentic Newari village in the valley landscape. We meet the people of the village and get to know the local farming. This village is the hometown of one of Nepal's famous film actors, who is also a well-known comedian. Overnight at Resort Vishiddhi Alaya.",
+    "p8b.t1":"With Binud we head down the hill, from the resort to an authentic Newari village in the valley landscape. We meet the people of the village and get to know the local farming. This village is the hometown of one of Nepal's famous film actors, who is also a well-known comedian. Overnight at Resort Vishiddhi Alaya.",
 
     "p9.k":"Day 7 · The Tamang people", "p9.h":"In the fields that see<br>Everest",
-    "p9.t1":"A walk through the surrounding villages with Binod, the plant whisperer, through the landscapes and fields of the Tamang people, looking out to the eastern Himalaya toward the Everest region.",
-    "p9.t2":"From there to Binod's village: a tour of his vegetable garden and a Nepali cooking workshop. Lunch is a Newari thali on his rooftop. Later we drive to Kathmandu, stopping in Panauti at a small local museum, at the meeting of the rivers and at the temple built of wood. Overnight at a hotel in Thamel.",
+    "p9.t1":"A walk through the surrounding villages with Binud, the plant whisperer, through the landscapes and fields of the Tamang people, looking out to the eastern Himalaya toward the Everest region.",
+    "p9.t2":"From there to Binud's village: a tour of his vegetable garden and a Nepali cooking workshop. Lunch is a Newari thali on his rooftop. Later we drive to Kathmandu, stopping in Panauti at a small local museum, at the meeting of the rivers and at the temple built of wood. Overnight at a hotel in Thamel.",
 
     "p10.k":"Day 8 · The Trisuli river", "p10.h":"And then suddenly<br>everything is wet",
     "p10.t1":"On the way to Bandipur we stop to raft the Trisuli river, if possible, and have lunch at a brewery on the riverbank.",
@@ -193,7 +193,7 @@
     "h1.t":"A local Nepali who will tell you the story of Nepal, and walk with you through the Thamel quarter.",
     "h3.n":"Sudip","h3.r":"Patan · fourth-generation bowl maker","h3.d":"Day 4",
     "h3.t":"A Tibetan singing bowl workshop in the family workshop, with a man whose craft has passed from father to son for four generations.",
-    "h4.n":"Binod","h4.r":"Namobuddha · \"the plant whisperer\"","h4.d":"Days 5–7",
+    "h4.n":"Binud","h4.r":"Namobuddha · \"the plant whisperer\"","h4.d":"Days 5–7",
     "h4.t":"A local friend who travels with us for three days — along the village paths, through his vegetable garden, and over a Newari thali on his rooftop.",
     "h5.n":"Dipak","h5.r":"Pokhara · professor of English","h5.d":"Days 8–9, 11–12",
     "h5.t":"A Pokhara local who guides us through the final days, and hosts us at his home for a momo-making workshop.",

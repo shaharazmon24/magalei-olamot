@@ -21,16 +21,16 @@ const ITINERARY_EN = [
     b:"We drive to Patan, the city of artists. A walk through Patan Durbar Square, a visit to the Golden Temple, and a Tibetan singing bowl workshop with Sudip — a fourth-generation bowl maker.",
     stay:"Overnight in Patan" },
 
-  { d:"Day 5", t:"Namobuddha — meeting Binod",
-    b:"We drive to Namobuddha. We meet Binod, the plant whisperer, a local friend who will travel with us over the coming days. At Namobuddha monastery we meet a local monk and join the morning puja — unusual instruments and the reading of mantras in the prayer hall. From the monastery we walk past an ancient stupa, said to hold the ashes of an earlier incarnation of Siddhartha, the first Buddha (Meta Buddha), to the Namobuddha resort overlooking the Himalayan range. The resort is organic and ecological, a beautiful place of stone and timber houses built as an authentic Nepali village. We have a light lunch, and head down the mountain to Resort Vishiddhi Alaya. Dinner by the resort's chef, from the resort's own organic garden.",
+  { d:"Day 5", t:"Namobuddha — meeting Binud",
+    b:"We drive to Namobuddha. We meet Binud, the plant whisperer, a local friend who will travel with us over the coming days. At Namobuddha monastery we meet a local monk and join the morning puja — unusual instruments and the reading of mantras in the prayer hall. From the monastery we walk past an ancient stupa, said to hold the ashes of an earlier incarnation of Siddhartha, the first Buddha (Meta Buddha), to the Namobuddha resort overlooking the Himalayan range. The resort is organic and ecological, a beautiful place of stone and timber houses built as an authentic Nepali village. We have a light lunch, and head down the mountain to Resort Vishiddhi Alaya. Dinner by the resort's chef, from the resort's own organic garden.",
     stay:"Overnight at Resort Vishiddhi Alaya" },
 
   { d:"Day 6", t:"A Newari village in the valley",
-    b:"With Binod we head down the hill, from the resort to an authentic Newari village in the valley landscape. We meet the people of the village and get to know the local farming. This village is the hometown of one of Nepal's famous film actors, who is also a well-known comedian.",
+    b:"With Binud we head down the hill, from the resort to an authentic Newari village in the valley landscape. We meet the people of the village and get to know the local farming. This village is the hometown of one of Nepal's famous film actors, who is also a well-known comedian.",
     stay:"Overnight at Resort Vishiddhi Alaya" },
 
-  { d:"Day 7", t:"The Tamang fields, and Binod's village",
-    b:"A walk through the surrounding villages with Binod, the plant whisperer, through the landscapes and fields of the Tamang people, looking out to the eastern Himalaya toward the Everest region. From there to Binod's village: a tour of his vegetable garden and a Nepali cooking workshop. Lunch is a Newari thali on his rooftop. Later we drive to Kathmandu, stopping in Panauti at a small local museum, at the meeting of the rivers and at the temple built of wood.",
+  { d:"Day 7", t:"The Tamang fields, and Binud's village",
+    b:"A walk through the surrounding villages with Binud, the plant whisperer, through the landscapes and fields of the Tamang people, looking out to the eastern Himalaya toward the Everest region. From there to Binud's village: a tour of his vegetable garden and a Nepali cooking workshop. Lunch is a Newari thali on his rooftop. Later we drive to Kathmandu, stopping in Panauti at a small local museum, at the meeting of the rivers and at the temple built of wood.",
     stay:"Overnight at a hotel in Thamel" },
 
   { d:"Day 8", t:"Rafting the Trisuli, and on to Bandipur",
