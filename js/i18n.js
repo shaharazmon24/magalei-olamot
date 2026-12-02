@@ -82,11 +82,11 @@ const I18N = {
     "about.motto":"המוטו שלנו בכל טיול מאוד פשוט:<br>אנשים, נופים וטעמים.",
 
     /* voices */
-    "voices.kicker":"מה אומרים מי שכבר היו",
+    "voices.kicker":"אחרי המסע",
     "faq.kicker":"לפני שתשאלו",
     "faq.h":"מה ששואלים אותנו<br>בטלפון",
     "faq.lede":"אלה השאלות שחוזרות אצלנו שוב ושוב. אם נשאר משהו — כתבו לנו.",
-    "voices.h":"הם חזרו,<br>וזה מה שהם מספרים",
+    "voices.h":"היו שם.<br>וזה מה שסיפרו",
 
     /* contact */
     "c.kicker":"צרו קשר", "c.h":"בואו נדבר",
@@ -187,11 +187,11 @@ const I18N = {
     "about.adi":"Adi Assaf", "about.adiRole":"Lecturer and reflexology practitioner",
     "about.motto":"Our motto on every journey is simple:<br>people, landscapes and flavours.",
 
-    "voices.kicker":"From Those Who Have Been",
+    "voices.kicker":"After the journey",
     "faq.kicker":"Before you ask",
     "faq.h":"What people ask us<br>on the phone",
     "faq.lede":"These are the questions that come up again and again. If something is still open, write to us.",
-    "voices.h":"They came home,<br>and this is what they wrote",
+    "voices.h":"They were there,<br>and this is what they said",
 
     "c.kicker":"Contact", "c.h":"Let's talk",
     "c.lede":"Leave your details and we'll get back to you — or just pick up the phone. We answer.",
