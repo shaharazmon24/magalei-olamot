@@ -1197,14 +1197,22 @@
      on its own, so one retry here is the difference between a missing face and
      a permanently empty ring. */
   document.querySelectorAll('.who__med img').forEach(function (img) {
-    function heal() {
-      if (img.getAttribute('data-healed')) return;
-      img.setAttribute('data-healed', '1');
-      img.src = img.src.split('#')[0] + (img.src.indexOf('?') < 0 ? '?' : '&') + 'r=1';
+    var tried = false;
+    function fail() {
+      if (!tried) {
+        tried = true;
+        img.src = img.src.split('#')[0] + (img.src.indexOf('?') < 0 ? '?' : '&') + 'r=1';
+        return;
+      }
+      /* the second attempt failed as well, so the picture is not coming. An
+         empty ring with a broken-image glyph inside it reads as a fault the
+         visitor is looking at; no medallion at all reads as a card that never
+         had one. Showing nothing is the better of the two. */
+      if (img.parentNode) img.parentNode.style.display = 'none';
     }
-    img.addEventListener('error', heal);
+    img.addEventListener('error', fail);
     /* it may already have failed before this file ran */
-    if (img.complete && img.naturalWidth === 0) heal();
+    if (img.complete && img.naturalWidth === 0) fail();
   });
 
   /* ------------------------------------------------------------
