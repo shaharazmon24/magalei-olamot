@@ -385,12 +385,6 @@ section{position:relative}
    as cancelled rather than completed. The ground is darker than a live
    card (.72 against .6), so it recedes AND its text contrast can only
    improve over whatever the background photograph is doing there. */
-.deps__lbl{margin:2.6rem 0 0;font-size:.7rem;font-weight:600;letter-spacing:.2em;color:var(--paper-2)}
-.deps--past{margin-top:.9rem}
-.dep--past{background:rgba(10,11,13,.72);border-color:rgba(244,241,234,.09)}
-.dep--past:hover{border-color:rgba(244,241,234,.16);background:rgba(10,11,13,.78)}
-.dep--past .dep__date{color:var(--paper-2);font-size:clamp(1.05rem,2vw,1.32rem)}
-.badge--past{background:rgba(244,241,234,.06);color:var(--paper-2);border:1px solid rgba(244,241,234,.24)}
 
 /* ============================================================
    ITINERARY
@@ -457,12 +451,12 @@ section{position:relative}
    inside it is not - change a picture without changing its address and a
    browser that already has the old one never asks again. That is exactly how
    a visitor ended up with an empty ring where Roi's face should have been. */
-.host--kamal .host__ph{background-image:url(../img/hosts/kamal.webp?v=89)}
-.host--sudip .host__ph{background-image:url(../img/hosts/sudip.webp?v=89)}
-.host--binud .host__ph{background-image:url(../img/hosts/binud.webp?v=89)}
-.host--dipak .host__ph{background-image:url(../img/hosts/dipak.webp?v=89)}
-.host--samar .host__ph{background-image:url(../img/hosts/samar.webp?v=89)}
-.host--ram   .host__ph{background-image:url(../img/hosts/ram.webp?v=89)}
+.host--kamal .host__ph{background-image:url(../img/hosts/kamal.webp?v=90)}
+.host--sudip .host__ph{background-image:url(../img/hosts/sudip.webp?v=90)}
+.host--binud .host__ph{background-image:url(../img/hosts/binud.webp?v=90)}
+.host--dipak .host__ph{background-image:url(../img/hosts/dipak.webp?v=90)}
+.host--samar .host__ph{background-image:url(../img/hosts/samar.webp?v=90)}
+.host--ram   .host__ph{background-image:url(../img/hosts/ram.webp?v=90)}
 /* the veil that holds the picture back at rest, and lifts when you look */
 .host::before{content:"";position:absolute;inset:0;z-index:1;
   background:linear-gradient(180deg,rgba(10,11,13,.90) 0%,rgba(10,11,13,.86) 45%,rgba(10,11,13,.92) 100%);
@@ -705,7 +699,6 @@ section{position:relative}
   .dep{background:rgba(10,11,13,.8)}
   /* the phone tint flattens every card to the same value, so the past
      group needs its own darker tint here too or the distinction is lost */
-  .dep--past{background:rgba(10,11,13,.92)}
   .ptable{background:rgba(10,11,13,.8)}
   .policy{background:rgba(10,11,13,.8)}
   .pair>div{background:rgba(16,19,25,.9)}

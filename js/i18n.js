@@ -33,10 +33,8 @@ const I18N = {
     "a11y.skip":"דלג לתוכן הראשי",
     "dates.kicker":"הטיולים הבאים", "dates.h":"הטיולים של 2027",
     "dates.d1":"28 במרץ – 10 באפריל 2027", "dates.d2":"14–27 באפריל 2027",
-    "dates.p1":"16–30 בספטמבר 2026", "dates.p2":"4–18 באוקטובר 2026",
     "dates.meta":"שבועיים · קבוצה של 10–12 מטיילים",
     "dates.full":"מלא", "dates.open":"ההרשמה בעיצומה",
-    "dates.pasth":"טיולים שכבר יצאו", "dates.past":"התקיים",
     "dates.note":"הטיסה לקטמנדו ביום הראשון של הטיול. נחיתה בנמל התעופה הבינלאומי Tribhuvan, קטמנדו.",
     "dates.cta":"לבדוק זמינות",
 
@@ -143,10 +141,8 @@ const I18N = {
     "a11y.skip":"Skip to main content",
     "dates.kicker":"Upcoming Journeys", "dates.h":"2027 Departures",
     "dates.d1":"28 March – 10 April 2027", "dates.d2":"14–27 April 2027",
-    "dates.p1":"16–30 September 2026", "dates.p2":"4–18 October 2026",
     "dates.meta":"Two weeks · a group of 10–12 travellers",
     "dates.full":"Full", "dates.open":"Now Booking",
-    "dates.pasth":"Journeys already run", "dates.past":"Completed",
     "dates.note":"The flight to Kathmandu leaves on the first day. Arrival at Tribhuvan International Airport, Kathmandu.",
     "dates.cta":"Check Availability",
 
