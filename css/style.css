@@ -451,12 +451,12 @@ section{position:relative}
    inside it is not - change a picture without changing its address and a
    browser that already has the old one never asks again. That is exactly how
    a visitor ended up with an empty ring where Roi's face should have been. */
-.host--kamal .host__ph{background-image:url(../img/hosts/kamal.webp?v=90)}
-.host--sudip .host__ph{background-image:url(../img/hosts/sudip.webp?v=90)}
-.host--binud .host__ph{background-image:url(../img/hosts/binud.webp?v=90)}
-.host--dipak .host__ph{background-image:url(../img/hosts/dipak.webp?v=90)}
-.host--samar .host__ph{background-image:url(../img/hosts/samar.webp?v=90)}
-.host--ram   .host__ph{background-image:url(../img/hosts/ram.webp?v=90)}
+.host--kamal .host__ph{background-image:url(../img/hosts/kamal.webp?v=91)}
+.host--sudip .host__ph{background-image:url(../img/hosts/sudip.webp?v=91)}
+.host--binud .host__ph{background-image:url(../img/hosts/binud.webp?v=91)}
+.host--dipak .host__ph{background-image:url(../img/hosts/dipak.webp?v=91)}
+.host--samar .host__ph{background-image:url(../img/hosts/samar.webp?v=91)}
+.host--ram   .host__ph{background-image:url(../img/hosts/ram.webp?v=91)}
 /* the veil that holds the picture back at rest, and lifts when you look */
 .host::before{content:"";position:absolute;inset:0;z-index:1;
   background:linear-gradient(180deg,rgba(10,11,13,.90) 0%,rgba(10,11,13,.86) 45%,rgba(10,11,13,.92) 100%);
